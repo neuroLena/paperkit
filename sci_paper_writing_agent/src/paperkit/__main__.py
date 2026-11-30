@@ -64,8 +64,11 @@ def main(argv: list[str] | None = None) -> int:
     dry.add_argument("section", nargs="?")
     sub.add_parser("facts", help="inputs/facts.csv -> facts/facts.json")
     sub.add_parser("status", help="show section statuses")
-    sub.add_parser("build", help="build build/paper.md, the .docx and the report")
+    bld = sub.add_parser("build", help="build build/paper.md, the .docx and the report")
+    bld.add_argument("--force", action="store_true",
+                     help="build even if blocking problems are open; an unfinished section goes in with its latest draft")
     sub.add_parser("wiki-lint", help="check the wiki pages")
+    
     sub.add_parser("ping", help="show which model each agent uses and send each one a small test request")
     ext = sub.add_parser("extract", help="draft facts.csv and key_messages.md from the Results section (calls the model)")
     ext.add_argument("what", nargs="?", choices=["all", "facts", "key-messages"], default="all")
@@ -97,6 +100,8 @@ def main(argv: list[str] | None = None) -> int:
     val.add_argument("section")
     val.add_argument("--file", help="check a specific draft file")
     val.add_argument("--json", action="store_true")
+    val.add_argument("--force", action="store_true",
+                     help="accept this draft as the finished section although problems are open (status FORCED)")
     args = ap.parse_args(argv)
     root = find_project(Path(args.root))
     cmd = args.cmd or "start"
@@ -167,16 +172,31 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{sec_id}: {status}")
         return 0 if all(s == "DONE" for s in result.values()) else 1
     if cmd == "validate":
-        return _show(orchestrator.validate(p, args.section, Path(args.file) if args.file else None), args.json)
+        path = Path(args.file) if args.file else None
+        code = _show(orchestrator.validate(p, args.section, path), args.json)
+        if not args.force:
+            return code
+        final, left = orchestrator.force(p, args.section, path)
+        note = sys.stderr if args.json else sys.stdout      # --json: the note must not end up inside the JSON
+        if final is None:
+            print(left[0].message, file=note)
+            return 1
+        print(f"{args.section}: {p.status().get(args.section)} -> {final} "
+              f"({len(left)} open problem(s), listed in build/report.md)", file=note)
+        return 0
     if cmd == "wiki-lint":
         return _show(wiki.lint(root / "wiki", set(p.bib)))
     if cmd == "build":
-        md, issues = build.assemble(root, p.spec, p.facts)
-        if not blocking(issues):
+        md, issues = build.assemble(root, p.spec, p.facts, force=args.force)
+        if args.force or not blocking(issues):
             docx = build.pandoc(md, root, p.spec)
             print(f"{md}" + (f"\n{docx}" if docx else "\npandoc not found: .docx skipped"))
-        print(build.report(root, p.spec, p.status(), issues))
-        return _show(issues)
+        forced = orchestrator.forced(p)
+        print(build.report(root, p.spec, p.status(), issues, forced))
+        code = _show(issues) if issues or not any(forced.values()) else 0
+        for sec_id, left in forced.items():
+            print(f"{sec_id}: accepted by you (FORCED), {len(left)} open problem(s), listed in the report")
+        return 0 if args.force else code
     return 2
 
 

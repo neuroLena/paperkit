@@ -501,8 +501,27 @@ def act_run(ui: UI, root: Path) -> None:
 
 def act_validate(ui: UI, root: Path) -> None:
     p = _project(ui, root)
-    if p is not None:
-        show_issues(ui, orchestrator.validate(p, _section(ui, p)))
+    if p is None:
+        return
+    sec_id = _section(ui, p)
+    path = build.latest_draft(p.root, sec_id)
+    if path is not None:
+        ui.out(f"Checked: {path.relative_to(p.root).as_posix()}")
+    issues = orchestrator.validate(p, sec_id)
+    show_issues(ui, issues)
+    status = p.status().get(sec_id, "NEW")
+    if path is None or (status == "DONE" and not blocking(issues)):
+        return                                           # no draft to accept, or finished and clean
+    if status == "FORCED":
+        ui.out(f"{sec_id} is already accepted by you (FORCED). What is still open is listed in build/report.md.")
+        return
+    if not blocking(issues):
+        ui.out(f"The gates pass, but the section is {status}: the reviewer has not passed this draft.")
+    if not ui.confirm(f"Accept this draft as the finished '{sec_id}' section anyway (force)?", False):
+        return
+    final, left = orchestrator.force(p, sec_id)
+    ui.out(f"{sec_id}: FORCED -> {final.relative_to(p.root).as_posix()}")
+    ui.out(f"  {len(left)} open problem(s) stay listed in build/report.md. Menu 7 builds the paper with this draft.")
 
 
 def act_build(ui: UI, root: Path) -> None:
@@ -510,11 +529,22 @@ def act_build(ui: UI, root: Path) -> None:
     if p is None:
         return
     paper, issues = build.assemble(root, p.spec, p.facts)
-    if not blocking(issues):
+    blocked = bool(blocking(issues))
+    force = False
+    if blocked:
+        show_issues(ui, issues)
+        force = ui.confirm("Blocking problems are open. Build the paper anyway (force)?", False)
+        if force:
+            paper, issues = build.assemble(root, p.spec, p.facts, force=True)
+    if force or not blocked:
         docx = build.pandoc(paper, root, p.spec)
         ui.out(f"{paper}" + (f"\n{docx}" if docx else "\npandoc not found: .docx skipped"))
-    ui.out(str(build.report(root, p.spec, p.status(), issues)))
-    show_issues(ui, issues)
+    forced = orchestrator.forced(p)
+    ui.out(str(build.report(root, p.spec, p.status(), issues, forced)))
+    if (force or not blocked) and (issues or not any(forced.values())):
+        show_issues(ui, issues)
+    for sec_id, left in forced.items():
+        ui.out(f"  {sec_id}: accepted by you (FORCED), {len(left)} open problem(s), listed in the report")
 
 
 def act_status(ui: UI, root: Path) -> None:

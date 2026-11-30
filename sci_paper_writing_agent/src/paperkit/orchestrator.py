@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from . import agents, facts, wiki, zotero
+from . import agents, build, facts, wiki, zotero
 from .ingestion import rules_ingest
 from .schemas import ClaimTable, Issue, PaperSpec
 from .validators import GateContext, blocking, check_claims, run_gates
@@ -200,6 +200,11 @@ def run_section(p: Project, sec_id: str, say=_quiet) -> str:
         say(f"  reviewer {took}: {len(issues)} problem(s), {_next(rnd, rounds, 'writer')}:")
         _list(say, issues)
 
+    final = drafts / f"{sec_id}.md"
+    if final.exists():                      # the finished draft of an earlier run is not the result of this one
+        final.replace(drafts / f"{sec_id}.previous.md")
+        say(f"  The finished draft of an earlier run was moved to drafts/{sec_id}.previous.md")
+
     _dump(reviews / f"{sec_id}.open.json", _rows(issues))   # hand over to a person; never accept silently
     say(f"{sec_id}: {len(issues)} problem(s) left after {rounds} rounds -> state/reviews/{sec_id}.open.json")
     if any(i.message.startswith("Too long") for i in issues):
@@ -225,3 +230,47 @@ def validate(p: Project, sec_id: str, path: Path | None = None) -> list[Issue]:
     if path is None or not Path(path).exists():
         return [Issue(gate="structure", message=f"No draft for '{sec_id}'")]
     return check_claims(table, p.facts, set(p.bib)) + run_gates(Path(path).read_text(encoding="utf-8"), p.ctx(sec_id, table))
+
+def _reviewer_left(p: Project, sec_id: str) -> list[dict]:
+    """The blocking problems the reviewer left open when it last read this section. The gates cannot recheck them."""
+    name = {"ESCALATED": "open", "FORCED": "forced"}.get(p.status().get(sec_id, ""))
+    if name is None:
+        return []
+    try:
+        data = json.loads((p.root / "state" / "reviews" / f"{sec_id}.{name}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    rows = data.get("reviewer", []) if isinstance(data, dict) else data
+    return [row for row in rows if isinstance(row, dict) and str(row.get("gate", "")).startswith("review:")]
+
+
+def forced_problems(p: Project, sec_id: str) -> list[Issue]:
+    """What is open in a section that was accepted by force: the gates, run now, then what the reviewer left open."""
+    left = blocking(validate(p, sec_id, p.root / "drafts" / f"{sec_id}.md"))
+    return left + [Issue.model_validate(row) for row in _reviewer_left(p, sec_id)]
+
+
+def forced(p: Project) -> dict[str, list[Issue]]:
+    """The open problems of every section with the status FORCED. The report lists them at each build."""
+    status = p.status()
+    return {sec.id: forced_problems(p, sec.id) for sec in p.spec.sections if status.get(sec.id) == "FORCED"}
+
+
+def force(p: Project, sec_id: str, path: Path | None = None) -> tuple[Path | None, list[Issue]]:
+    """A person accepts a draft that did not pass: it becomes drafts/<section>.md and the status becomes FORCED."""
+    p.spec.section(sec_id)                               # an unknown section is an error, as everywhere else
+    final = p.root / "drafts" / f"{sec_id}.md"
+    path = Path(path) if path else build.latest_draft(p.root, sec_id)
+    if path is None or not path.is_file():
+        return None, [Issue(gate="structure", message=f"No draft for '{sec_id}'")]
+    same = final.exists() and path.resolve() == final.resolve()
+    if p.status().get(sec_id) == "DONE" and same and not blocking(validate(p, sec_id, final)):
+        return final, []
+    reviewer = _reviewer_left(p, sec_id)                 # read before the status changes
+    if not same:
+        final.parent.mkdir(parents=True, exist_ok=True)
+        final.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    _dump(p.root / "state" / "reviews" / f"{sec_id}.forced.json",
+          {"accepted": time.strftime("%Y-%m-%d %H:%M"), "from": path.name, "reviewer": reviewer})
+    p.set_status(sec_id, "FORCED")
+    return final, forced_problems(p, sec_id)

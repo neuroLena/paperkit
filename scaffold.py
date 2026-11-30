@@ -1566,15 +1566,19 @@ from .schemas import Issue, PaperSpec
 from .validators.common import COMMENT, MARKER
 
 
-def assemble(root: Path, spec: PaperSpec, fact_reg: dict) -> tuple[Path, list[Issue]]:
+def assemble(root: Path, spec: PaperSpec, fact_reg: dict, force: bool = False) -> tuple[Path, list[Issue]]:
     """drafts/<section>.md -> build/paper.md. Numbers are substituted here and claim tags removed."""
     issues: list[Issue] = []
     parts = ["---", f"title: {json.dumps(spec.title, ensure_ascii=False)}", "---", ""]
     for sec in spec.sections:
         path = root / "drafts" / f"{sec.id}.md"
         if not path.exists():
-            issues.append(Issue(gate="build", message=f"No finished draft for section '{sec.id}'"))
-            continue
+            path = latest_draft(root, sec.id) if force else None
+            if path is None:
+                issues.append(Issue(gate="build", message=f"No finished draft for section '{sec.id}'"))
+                continue
+            issues.append(Issue(gate="build", message=f"Section '{sec.id}' is not finished: its latest draft "
+                                                      f"{path.relative_to(root).as_posix()} was used"))
         text = path.read_text(encoding="utf-8")
         for fid in sorted(facts.used(text) - set(fact_reg)):
             issues.append(Issue(gate="build", message=f"{sec.id}: fact {fid} is not in facts.json"))
@@ -1584,6 +1588,9 @@ def assemble(root: Path, spec: PaperSpec, fact_reg: dict) -> tuple[Path, list[Is
         body = "\n".join(line.rstrip() for line in text.strip().splitlines())
         parts += [f"# {sec.title}", "", body, ""]
     parts += ["# References", ""]
+    if force and any(i.severity == "blocking" for i in issues):
+        issues.append(Issue(gate="build", severity="warning",
+                            message="Forced build: the paper was built although the blocking problems are open"))
     out = root / "build" / "paper.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(parts), encoding="utf-8")
@@ -1632,9 +1639,13 @@ def where_to_shorten(root: Path, spec: PaperSpec) -> list[str]:
     return lines
 
 
-def report(root: Path, spec: PaperSpec, status: dict[str, str], issues: list[Issue]) -> Path:
-    """build/report.md: section statuses, everything left open for a person, and where to shorten a long draft."""
+def report(root: Path, spec: PaperSpec, status: dict[str, str], issues: list[Issue],
+           forced: dict[str, list[Issue]] | None = None) -> Path:
+    forced = forced or {}
     lines = [f"# Report: {spec.title}", "", "## Sections", ""]
+    for sec in spec.sections:
+        note = f" (accepted by you, {len(forced[sec.id])} open problem(s))" if sec.id in forced else ""
+        lines.append(f"- {sec.id}: {status.get(sec.id, 'NEW')}{note}")
     lines += [f"- {sec.id}: {status.get(sec.id, 'NEW')}" for sec in spec.sections]
     lines += ["", "## Open issues", ""]
     rows = [f"- [{i.severity}] {i.gate}: {i.message}" + (f" | {i.excerpt}" if i.excerpt else "") for i in issues]
@@ -1644,6 +1655,9 @@ def report(root: Path, spec: PaperSpec, status: dict[str, str], issues: list[Iss
             for item in json.loads(path.read_text(encoding="utf-8")):
                 rows.append(f"- [escalated] {sec.id} / {item['gate']}: {item['message']}"
                             + (f" | {item['excerpt']}" if item.get("excerpt") else ""))
+        for item in forced.get(sec.id, []):
+            rows.append(f"- [forced] {sec.id} / {item.gate}: {item.message}"
+                        + (f" | {item.excerpt}" if item.excerpt else ""))
     lines += rows or ["- none"]
     lines += where_to_shorten(root, spec)
     out = root / "build" / "report.md"
@@ -1669,7 +1683,7 @@ from pathlib import Path
 
 import yaml
 
-from . import agents, facts, wiki, zotero
+from . import agents, build, facts, wiki, zotero
 from .ingestion import rules_ingest
 from .schemas import ClaimTable, Issue, PaperSpec
 from .validators import GateContext, blocking, check_claims, run_gates
@@ -1858,6 +1872,11 @@ def run_section(p: Project, sec_id: str, say=_quiet) -> str:
         say(f"  reviewer {took}: {len(issues)} problem(s), {_next(rnd, rounds, 'writer')}:")
         _list(say, issues)
 
+    final = drafts / f"{sec_id}.md"
+    if final.exists():                      # the finished draft of an earlier run is not the result of this one
+        final.replace(drafts / f"{sec_id}.previous.md")
+        say(f"  The finished draft of an earlier run was moved to drafts/{sec_id}.previous.md")
+
     _dump(reviews / f"{sec_id}.open.json", _rows(issues))   # hand over to a person; never accept silently
     say(f"{sec_id}: {len(issues)} problem(s) left after {rounds} rounds -> state/reviews/{sec_id}.open.json")
     if any(i.message.startswith("Too long") for i in issues):
@@ -1883,6 +1902,50 @@ def validate(p: Project, sec_id: str, path: Path | None = None) -> list[Issue]:
     if path is None or not Path(path).exists():
         return [Issue(gate="structure", message=f"No draft for '{sec_id}'")]
     return check_claims(table, p.facts, set(p.bib)) + run_gates(Path(path).read_text(encoding="utf-8"), p.ctx(sec_id, table))
+
+def _reviewer_left(p: Project, sec_id: str) -> list[dict]:
+    """The blocking problems the reviewer left open when it last read this section. The gates cannot recheck them."""
+    name = {"ESCALATED": "open", "FORCED": "forced"}.get(p.status().get(sec_id, ""))
+    if name is None:
+        return []
+    try:
+        data = json.loads((p.root / "state" / "reviews" / f"{sec_id}.{name}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    rows = data.get("reviewer", []) if isinstance(data, dict) else data
+    return [row for row in rows if isinstance(row, dict) and str(row.get("gate", "")).startswith("review:")]
+
+
+def forced_problems(p: Project, sec_id: str) -> list[Issue]:
+    """What is open in a section that was accepted by force: the gates, run now, then what the reviewer left open."""
+    left = blocking(validate(p, sec_id, p.root / "drafts" / f"{sec_id}.md"))
+    return left + [Issue.model_validate(row) for row in _reviewer_left(p, sec_id)]
+
+
+def forced(p: Project) -> dict[str, list[Issue]]:
+    """The open problems of every section with the status FORCED. The report lists them at each build."""
+    status = p.status()
+    return {sec.id: forced_problems(p, sec.id) for sec in p.spec.sections if status.get(sec.id) == "FORCED"}
+
+
+def force(p: Project, sec_id: str, path: Path | None = None) -> tuple[Path | None, list[Issue]]:
+    """A person accepts a draft that did not pass: it becomes drafts/<section>.md and the status becomes FORCED."""
+    p.spec.section(sec_id)                               # an unknown section is an error, as everywhere else
+    final = p.root / "drafts" / f"{sec_id}.md"
+    path = Path(path) if path else build.latest_draft(p.root, sec_id)
+    if path is None or not path.is_file():
+        return None, [Issue(gate="structure", message=f"No draft for '{sec_id}'")]
+    same = final.exists() and path.resolve() == final.resolve()
+    if p.status().get(sec_id) == "DONE" and same and not blocking(validate(p, sec_id, final)):
+        return final, []
+    reviewer = _reviewer_left(p, sec_id)                 # read before the status changes
+    if not same:
+        final.parent.mkdir(parents=True, exist_ok=True)
+        final.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    _dump(p.root / "state" / "reviews" / f"{sec_id}.forced.json",
+          {"accepted": time.strftime("%Y-%m-%d %H:%M"), "from": path.name, "reviewer": reviewer})
+    p.set_status(sec_id, "FORCED")
+    return final, forced_problems(p, sec_id)
 '''
 
 # ----------------------------------------------------------------------------
@@ -2808,8 +2871,11 @@ def main(argv: list[str] | None = None) -> int:
     dry.add_argument("section", nargs="?")
     sub.add_parser("facts", help="inputs/facts.csv -> facts/facts.json")
     sub.add_parser("status", help="show section statuses")
-    sub.add_parser("build", help="build build/paper.md, the .docx and the report")
+    bld = sub.add_parser("build", help="build build/paper.md, the .docx and the report")
+    bld.add_argument("--force", action="store_true",
+                     help="build even if blocking problems are open; an unfinished section goes in with its latest draft")
     sub.add_parser("wiki-lint", help="check the wiki pages")
+    
     sub.add_parser("ping", help="show which model each agent uses and send each one a small test request")
     ext = sub.add_parser("extract", help="draft facts.csv and key_messages.md from the Results section (calls the model)")
     ext.add_argument("what", nargs="?", choices=["all", "facts", "key-messages"], default="all")
@@ -2841,6 +2907,8 @@ def main(argv: list[str] | None = None) -> int:
     val.add_argument("section")
     val.add_argument("--file", help="check a specific draft file")
     val.add_argument("--json", action="store_true")
+    val.add_argument("--force", action="store_true",
+                     help="accept this draft as the finished section although problems are open (status FORCED)")
     args = ap.parse_args(argv)
     root = find_project(Path(args.root))
     cmd = args.cmd or "start"
@@ -2911,16 +2979,31 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{sec_id}: {status}")
         return 0 if all(s == "DONE" for s in result.values()) else 1
     if cmd == "validate":
-        return _show(orchestrator.validate(p, args.section, Path(args.file) if args.file else None), args.json)
+        path = Path(args.file) if args.file else None
+        code = _show(orchestrator.validate(p, args.section, path), args.json)
+        if not args.force:
+            return code
+        final, left = orchestrator.force(p, args.section, path)
+        note = sys.stderr if args.json else sys.stdout      # --json: the note must not end up inside the JSON
+        if final is None:
+            print(left[0].message, file=note)
+            return 1
+        print(f"{args.section}: {p.status().get(args.section)} -> {final} "
+              f"({len(left)} open problem(s), listed in build/report.md)", file=note)
+        return 0
     if cmd == "wiki-lint":
         return _show(wiki.lint(root / "wiki", set(p.bib)))
     if cmd == "build":
-        md, issues = build.assemble(root, p.spec, p.facts)
-        if not blocking(issues):
+        md, issues = build.assemble(root, p.spec, p.facts, force=args.force)
+        if args.force or not blocking(issues):
             docx = build.pandoc(md, root, p.spec)
             print(f"{md}" + (f"\n{docx}" if docx else "\npandoc not found: .docx skipped"))
-        print(build.report(root, p.spec, p.status(), issues))
-        return _show(issues)
+        forced = orchestrator.forced(p)
+        print(build.report(root, p.spec, p.status(), issues, forced))
+        code = _show(issues) if issues or not any(forced.values()) else 0
+        for sec_id, left in forced.items():
+            print(f"{sec_id}: accepted by you (FORCED), {len(left)} open problem(s), listed in the report")
+        return 0 if args.force else code
     return 2
 
 
@@ -4956,8 +5039,27 @@ def act_run(ui: UI, root: Path) -> None:
 
 def act_validate(ui: UI, root: Path) -> None:
     p = _project(ui, root)
-    if p is not None:
-        show_issues(ui, orchestrator.validate(p, _section(ui, p)))
+    if p is None:
+        return
+    sec_id = _section(ui, p)
+    path = build.latest_draft(p.root, sec_id)
+    if path is not None:
+        ui.out(f"Checked: {path.relative_to(p.root).as_posix()}")
+    issues = orchestrator.validate(p, sec_id)
+    show_issues(ui, issues)
+    status = p.status().get(sec_id, "NEW")
+    if path is None or (status == "DONE" and not blocking(issues)):
+        return                                           # no draft to accept, or finished and clean
+    if status == "FORCED":
+        ui.out(f"{sec_id} is already accepted by you (FORCED). What is still open is listed in build/report.md.")
+        return
+    if not blocking(issues):
+        ui.out(f"The gates pass, but the section is {status}: the reviewer has not passed this draft.")
+    if not ui.confirm(f"Accept this draft as the finished '{sec_id}' section anyway (force)?", False):
+        return
+    final, left = orchestrator.force(p, sec_id)
+    ui.out(f"{sec_id}: FORCED -> {final.relative_to(p.root).as_posix()}")
+    ui.out(f"  {len(left)} open problem(s) stay listed in build/report.md. Menu 7 builds the paper with this draft.")
 
 
 def act_build(ui: UI, root: Path) -> None:
@@ -4965,11 +5067,22 @@ def act_build(ui: UI, root: Path) -> None:
     if p is None:
         return
     paper, issues = build.assemble(root, p.spec, p.facts)
-    if not blocking(issues):
+    blocked = bool(blocking(issues))
+    force = False
+    if blocked:
+        show_issues(ui, issues)
+        force = ui.confirm("Blocking problems are open. Build the paper anyway (force)?", False)
+        if force:
+            paper, issues = build.assemble(root, p.spec, p.facts, force=True)
+    if force or not blocked:
         docx = build.pandoc(paper, root, p.spec)
         ui.out(f"{paper}" + (f"\n{docx}" if docx else "\npandoc not found: .docx skipped"))
-    ui.out(str(build.report(root, p.spec, p.status(), issues)))
-    show_issues(ui, issues)
+    forced = orchestrator.forced(p)
+    ui.out(str(build.report(root, p.spec, p.status(), issues, forced)))
+    if (force or not blocked) and (issues or not any(forced.values())):
+        show_issues(ui, issues)
+    for sec_id, left in forced.items():
+        ui.out(f"  {sec_id}: accepted by you (FORCED), {len(left)} open problem(s), listed in the report")
 
 
 def act_status(ui: UI, root: Path) -> None:
