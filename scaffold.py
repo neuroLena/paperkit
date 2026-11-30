@@ -3241,6 +3241,37 @@ FILES['rules/journal.json'] = '\n[]\n'
 FILES['rules/reporting.json'] = '\n[]\n'
 FILES['rules/active_rules.json'] = '\n[]\n'
 FILES['rules/candidates.json'] = '\n[]\n'
+FILES['.writing_guides/general/discussion_rules.md'] = r'''
+# General rules for writing the Discussion
+
+These rules apply to the Discussion section of a research paper. One rule per line.
+
+The Discussion must open with a short statement of the principal findings and must not repeat the Introduction.
+
+The Discussion should address the aims of the study in the same order as they are stated in the Introduction.
+
+The Discussion must not present a result that is not reported in the Results section.
+
+The Discussion should not restate the Results in detail, and should give only the numbers needed to support a point.
+
+The Discussion should compare each main finding with earlier studies and say where the findings agree and where they differ.
+
+When a finding differs from earlier studies, the Discussion should offer possible reasons for the difference.
+
+The Discussion should consider alternative explanations for each main finding before settling on an interpretation.
+
+The Discussion must make clear which statements are findings of the study and which are interpretation or speculation.
+
+The Discussion must not draw a conclusion that is stronger than the study design and the results allow.
+
+The Discussion must state the limitations of the study and should say how each limitation may have affected the results.
+
+When the Discussion calls for further research, it should name the specific question that remains open.
+
+The Discussion should end with a conclusion that follows directly from the results and adds no new information.
+
+Each paragraph of the Discussion should make one point and should begin with the sentence that states that point.
+'''
 FILES['src/paperkit/ingestion/__init__.py'] = '\n"""Document ingestion components."""\n'
 FILES['src/paperkit/ingestion/pdf_parser.py'] = '\n"""Extract page-level text; requires the optional PyMuPDF package."""\nfrom pathlib import Path\n\n\ndef parse_pdf(path: Path) -> list[dict]:\n    import pymupdf\n    with pymupdf.open(path) as doc:\n        return [{"source": str(path), "page": i + 1, "text": page.get_text()}\n                for i, page in enumerate(doc)]\n'
 FILES['src/paperkit/ingestion/table_parser.py'] = '\n"""Read CSV/TSV cells without converting or rounding numeric strings."""\nimport csv\nfrom pathlib import Path\n\n\ndef read_table(path: Path) -> list[dict]:\n    if path.suffix.lower() not in {".csv", ".tsv"}:\n        raise ValueError("Expected CSV or TSV")\n    with path.open(encoding="utf-8-sig", newline="") as f:\n        reader = csv.DictReader(f, delimiter="\\t" if path.suffix.lower() == ".tsv" else ",")\n        return list(reader)\n'
