@@ -13,7 +13,11 @@ from .validators.common import COMMENT, MARKER
 
 
 def assemble(root: Path, spec: PaperSpec, fact_reg: dict, force: bool = False) -> tuple[Path, list[Issue]]:
-    """drafts/<section>.md -> build/paper.md. Numbers are substituted here and claim tags removed."""
+    """drafts/<section>.md -> build/paper.md. Numbers are substituted here and claim tags removed.
+
+    With `force`, a section that has no finished draft goes in with the draft of its latest round. That is still
+    reported as blocking: forcing builds the paper anyway, it does not make a problem go away.
+    """
     issues: list[Issue] = []
     parts = ["---", f"title: {json.dumps(spec.title, ensure_ascii=False)}", "---", ""]
     for sec in spec.sections:
@@ -87,12 +91,15 @@ def where_to_shorten(root: Path, spec: PaperSpec) -> list[str]:
 
 def report(root: Path, spec: PaperSpec, status: dict[str, str], issues: list[Issue],
            forced: dict[str, list[Issue]] | None = None) -> Path:
+    """build/report.md: section statuses, everything left open for a person, and where to shorten a long draft.
+
+    `forced` has, for each section a person accepted by force, the problems that are still open in it.
+    """
     forced = forced or {}
     lines = [f"# Report: {spec.title}", "", "## Sections", ""]
     for sec in spec.sections:
         note = f" (accepted by you, {len(forced[sec.id])} open problem(s))" if sec.id in forced else ""
         lines.append(f"- {sec.id}: {status.get(sec.id, 'NEW')}{note}")
-    lines += [f"- {sec.id}: {status.get(sec.id, 'NEW')}" for sec in spec.sections]
     lines += ["", "## Open issues", ""]
     rows = [f"- [{i.severity}] {i.gate}: {i.message}" + (f" | {i.excerpt}" if i.excerpt else "") for i in issues]
     for sec in spec.sections:

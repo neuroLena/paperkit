@@ -1,0 +1,24 @@
+# yuan2026interplay
+
+Qian-Fa Yuan, M. Elhassan, Hong-He Zhang et al. (2026). Interplay of neuropeptide Y, metabolic dysfunction, and inflammation in cognitive impairment of major depressive disorder: a sex-stratified study. Biology of Sex Differences. https://doi.org/10.1186/s13293-026-00981-y
+
+Added by the evidence search for the discussion section. Everything below is from the abstract only:
+add what you find in the full text and correct what is wrong.
+
+## Question
+
+## Design and sample
+
+## Key findings
+
+- Metabolic dysfunction and inflammation were jointly associated with poorer cognition, lending plausibility to a metabolic-inflammatory pathway between body mass and cognitive performance. (supports, in relation to: After age correction, the negative association for BMI is consistent with prior literature, possibl…)
+
+## Quotes
+
+> "NPY and inflammation jointly mediated TyG–MoCA (joint indirect effect = − 0.118, 95 % CI [− 0.189, − 0.052], 36.88 % of total), moderated by sex/reproductive status (index = − 0.148, 95 % CI [− 0.238, − 0.058])." (abstract)
+
+## Limitations
+
+## Abstract
+
+Major depressive disorder (MDD) is associated with metabolic disturbances (elevated TyG index), peripheral inflammation (IL-6, TNF-α, CRP), and cognitive deficits. Serum NPY levels vary by sex and reproductive aging, influencing appetite changes in MDD. However, the interplay between NPY, metabolic dysfunction, inflammation, and cognition stratified by sex and menopausal status remains unexplored. This study investigated whether NPY mediates the TyG index–cognitive impairment relationship, moderated by inflammation and sex/reproductive status. In a cross-sectional study (February 2021–September 2024), 300 MDD patients (100 males, 100 premenopausal females, 100 postmenopausal females) and 150 age- and BMI-matched healthy controls were recruited. Assessments included TyG index, serum NPY (ELISA), inflammatory markers, MoCA, VAS appetite, and HAMD-17. Analysis used Pearson correlations, multiple linear regression, moderated mediation (PROCESS Model 58), and ROC curves for a combined biomarker panel (TyG + NPY + IL-6 + TNF-α). MDD patients showed higher TyG, NPY (especially premenopausal females), inflammation, and lower MoCA scores than controls (all P < 0.001). NPY positively correlated with TyG and VAS appetite (r = 0.43–0.52, P < 0.001) and negatively with MoCA (r = − 0.35 to − 0.46, P < 0.001), strongest in premenopausal females. Inflammation partially mediated NPY–MoCA (indirect effect = − 0.046, 95% CI [− 0.076, − 0.021], 39.32% of total). NPY and inflammation jointly mediated TyG–MoCA (joint indirect effect = − 0.118, 95% CI [− 0.189, − 0.052], 36.88% of total), moderated by sex/reproductive status (index = − 0.148, 95% CI [− 0.238, − 0.058]). Subgroup indirect effects peaked in premenopausal females (42.37%, − 0.136 [− 0.218, − 0.059]). The integrated panel outperformed TyG alone (AUC = 0.869 [0.829, 0.909] vs. 0.748 [0.695, 0.801]; DeLong Z = 3.92, P < 0.001). This study reveals a sex-specific pathway linking NPY, metabolic dysfunction, and inflammation to cognitive decline in MDD. The integrated biomarker panel offers superior diagnostic utility. Longitudinal studies are warranted for causality and intervention potential. Not applicable. MDD is a common mental health condition that affects mood, energy, and thinking. People with MDD often have problems with metabolism, inflammation, and trouble with memory or focus. A chemical in the body called NPY helps control hunger and stress, but its levels differ between men and women, especially during different life stages like before or after menopause.This study looked at 300 people with MDD (divided equally into men, younger women, and older women) and 150 healthy people. We measured their metabolism using a simple blood test (TyG index), NPY levels, inflammation markers (like IL-6 and TNF-α), appetite, depression severity, and thinking skills with a quick test (MoCA).We found that people with MDD had worse metabolism, higher NPY (especially in younger women), more inflammation, and poorer thinking scores. NPY was linked to better appetite but worse thinking, and this was strongest in younger women. Inflammation helped explain part of how poor metabolism and high NPY lead to thinking problems, with the biggest effects in younger women. Combining these blood markers into a panel better spotted people at risk for thinking issues than metabolism alone.These results show how body chemistry, inflammation, and hormones team up in MDD to affect the brain, differently for men and women. While this snapshot study can’t prove cause-and-effect, it suggests new ways to spot and treat MDD subgroups, like using anti-inflammation drugs or targeting NPY. Future long-term studies could confirm if fixing metabolism early prevents thinking decline.

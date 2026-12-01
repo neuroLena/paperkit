@@ -95,6 +95,35 @@ def _section_ids(root: Path) -> list[str]:
         return []
 
 
+def draft_notes(root: Path, sec_id: str) -> list[str]:
+    """What in inputs/<section>_draft.md will not work the way its author probably meant. Counting only, no model."""
+    from . import shorten
+    from .validators.common import COMMENT, headings, paragraphs, short
+
+    try:
+        text = COMMENT.sub("", (root / "inputs" / f"{sec_id}_draft.md").read_text(encoding="utf-8"))
+        raw = yaml.safe_load((root / "paper.yaml").read_text(encoding="utf-8")) or {}
+        sec = next(s for s in raw.get("sections", []) if isinstance(s, dict) and s.get("id") == sec_id)
+        limit = int(sec.get("max_words") or 0)
+    except Exception:
+        return []
+    if not any(row.strip() and not row.lstrip().startswith("#") for row in text.splitlines()):
+        return []                                            # headings only: the section is written from scratch
+    notes = []
+    own = shorten.own_words(text)
+    if limit and own:
+        notes.append(f"{own} of the {limit} words allowed are yours already, {limit - own} left for what is still to write"
+                     if own < limit else f"your own text has {own} words, the limit is {limit}")
+    alone = sum(1 for block, _ in paragraphs(text) if shorten.KEEP in block and not shorten.MARKS.sub("", block).strip())
+    if alone:
+        notes.append(f"{alone} [KEEP] on a line of its own marks nothing: put [KEEP] at the end of each paragraph to keep")
+    required = [str(h) for h in sec.get("required_headings") or []]
+    unknown = [h for h in headings(text) if h not in required]
+    if required and unknown:
+        notes.append("not a heading of paper.yaml: " + "; ".join(f"'{short(h, 50)}'" for h in unknown))
+    return notes
+
+
 def _has_section(root: Path, sec_id: str) -> bool:
     try:
         raw = yaml.safe_load((root / "paper.yaml").read_text(encoding="utf-8")) or {}
@@ -217,8 +246,10 @@ def check_inputs(root: str | Path) -> list[Check]:
         draft = root / "inputs" / f"{sec_id}_draft.md"
         if draft.is_file():
             lines = len(content_lines(draft))
+            notes = "".join(f"\n{' ' * 12}note: {note}" for note in draft_notes(root, sec_id)) if lines else ""
             checks.append(Check(f"{sec_id}_draft", f"inputs/{sec_id}_draft.md", f"{sec_id.capitalize()} draft", "optional",
-                                lines > 0, f"{lines} line(s): the model starts from it" if lines else "empty: written from scratch",
+                                lines > 0,
+                                (f"{lines} line(s): the model starts from it" if lines else "empty: written from scratch") + notes,
                                 "your own draft, with [KEEP], [CHANGE: ...] and [WRITE: ...] marks"))
     if (root / "inputs" / "tables").is_dir():
         tables = _count(root / "inputs" / "tables", ("*.csv", "*.tsv"))

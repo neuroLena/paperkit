@@ -42,9 +42,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R18": "R13 requires making the actor the subject of the sentence, while R18 requires omitting the actor when it is unimportant, so a sentence with an unimportant actor cannot satisfy both."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -182,9 +180,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R296": "R12 requires using passive voice when the actor is unknown or unimportant, while R296 says to avoid passive voice when it hinders understanding, and a passive about an unknown actor can hinder unde..."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -276,9 +272,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R3": "R13 requires making the actor the subject of the sentence, while R18 requires omitting the actor when it is unimportant, so a sentence with an unimportant actor cannot satisfy both."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -1673,8 +1667,8 @@
     "study_designs": [
       "all"
     ],
-    "priority": "recommended",
-    "severity": "warning",
+    "priority": "required",
+    "severity": "blocking",
     "validation_method": "ai",
     "source_file": ".writing_guides/general/5 Putting results in context.pdf",
     "source_page": 1,
@@ -1682,9 +1676,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R108": "R234 asks for a paragraph summarizing the important findings, but R114 says to describe only results that do not appear earlier in the paper."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -1937,9 +1929,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R96": "R234 asks for a paragraph summarizing the important findings, but R114 says to describe only results that do not appear earlier in the paper."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -2711,29 +2701,6 @@
     "approved": true
   },
   {
-    "id": "R181",
-    "category": "structure",
-    "instruction": "Revise your plan if it stops helping you write; prioritize logical, clear writing over following the plan.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/7 Getting started on a paper or proposal.pdf",
-    "source_page": 6,
-    "source_quote": "In this case, revise the plan— there’s no reason to stick to it if it doesn’t help you write. Making your writing logical and clear is more important than following a set of steps.",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
     "id": "R183",
     "category": "structure",
     "instruction": "Use reverse outlining to check that your writing is organized into paragraphs.",
@@ -3290,7 +3257,9 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R429": "R429 says to let the reader draw conclusions from facts without pushing the topic, while R531 requires arguments that logically lead the reader to the goal."
+    },
     "approved": true
   },
   {
@@ -3383,7 +3352,9 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R518": "R214 requires every paragraph to end with a concluding sentence, while R518 says to omit the closing conclusion when it would duplicate the first sentence."
+    },
     "approved": true
   },
   {
@@ -3426,29 +3397,6 @@
     "source_file": ".writing_guides/general/Mensh_and_Kording,_2017_Ten_simple_rules_for_structuring_papers.pdf",
     "source_page": 3,
     "source_quote": "Related sentences or paragraphs should be strung together rather than interrupted by unrelated material. Ideas that are similar, such as two reasons why we should believe something, should come one immediately after the other.",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R224",
-    "category": "argumentation",
-    "instruction": "Communicate in the introduction why the paper matters by highlighting the gap in current knowledge or methods.",
-    "rationale": "",
-    "sections": [
-      "introduction"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/Mensh_and_Kording,_2017_Ten_simple_rules_for_structuring_papers.pdf",
-    "source_page": 4,
-    "source_quote": "Rule 6: Communicate why the paper matters in the introduction The introduction highlights the gap that exists in current knowledge or methods and why it is important.",
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
@@ -3518,29 +3466,6 @@
     "source_file": ".writing_guides/general/Mensh_and_Kording,_2017_Ten_simple_rules_for_structuring_papers.pdf",
     "source_page": 6,
     "source_quote": "The last paragraph of the introduction is special: it compactly summarizes the results, which fill the gap you just established.",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R228",
-    "category": "argumentation",
-    "instruction": "Present results as a sequence of logically connected statements supporting the central contribution.",
-    "rationale": "",
-    "sections": [
-      "discussion"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/Mensh_and_Kording,_2017_Ten_simple_rules_for_structuring_papers.pdf",
-    "source_page": 6,
-    "source_quote": "Deliver the results as a sequence of statements, supported by figures, that connect logically to support the central contribution",
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
@@ -3679,29 +3604,6 @@
     "source_file": ".writing_guides/general/Mensh_and_Kording,_2017_Ten_simple_rules_for_structuring_papers.pdf",
     "source_page": 7,
     "source_quote": "Each of the following paragraphs in the discussion section starts by describing an area of weakness or strength of the paper. It then evaluates the strength or weakness by linking it to the relevant literature.",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R236",
-    "category": "structure",
-    "instruction": "Give each paragraph a defined role in advancing the story, scrutinized at the outline stage.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/Mensh_and_Kording,_2017_Ten_simple_rules_for_structuring_papers.pdf",
-    "source_page": 7,
-    "source_quote": "Because the story has an overall arc, each paragraph should have a defined role in advancing this story.",
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
@@ -3893,52 +3795,6 @@
     "approved": true
   },
   {
-    "id": "R251",
-    "category": "structure",
-    "instruction": "Give the text a heading.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 5,
-    "source_quote": "9. Поставьте заголовок",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R254",
-    "category": "language",
-    "instruction": "Avoid clichés and officialese; write plainly and concretely.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 6,
-    "source_quote": "Горячая вода отключена с 1 по 13 мая.",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
     "id": "R255",
     "category": "argumentation",
     "instruction": "Explain the reasons behind decisions so readers understand the necessity.",
@@ -4075,31 +3931,6 @@
       "очень",
       "самый"
     ],
-    "duplicate_of": "",
-    "conflicts": {
-      "R329": "R328 says to use credible stories and details instead of evaluations, while R329 says to combine facts with evaluations when they help, so a text cannot both avoid and include evaluative statements..."
-    },
-    "approved": true
-  },
-  {
-    "id": "R266",
-    "category": "scientific_reasoning",
-    "instruction": "Do not distort facts to fit the story you want to tell.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "required",
-    "severity": "blocking",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 16,
-    "source_quote": "Хочется рассказать одну историю, а факты говорят об обратном",
-    "group": "general",
-    "avoid_terms": [],
     "duplicate_of": "",
     "conflicts": {},
     "approved": true
@@ -4377,9 +4208,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R12": "R12 requires using passive voice when the actor is unknown or unimportant, while R296 says to avoid passive voice when it hinders understanding, and a passive about an unknown actor can hinder unde..."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -4484,7 +4313,8 @@
     "instruction": "Do not emphasize that a statement is your opinion unless contrasting it with someone else's.",
     "rationale": "",
     "sections": [
-      "discussion"
+      "discussion",
+      "introduction"
     ],
     "study_designs": [
       "all"
@@ -4790,29 +4620,6 @@
     "approved": true
   },
   {
-    "id": "R315",
-    "category": "language",
-    "instruction": "Avoid evaluative words; give facts instead so readers draw their own conclusions.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 50,
-    "source_quote": "Отказаться от оценок",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
     "id": "R318",
     "category": "language",
     "instruction": "Treat every adjective with suspicion; beware of ones carrying subjective evaluation.",
@@ -4825,12 +4632,18 @@
     ],
     "priority": "recommended",
     "severity": "warning",
-    "validation_method": "ai",
+    "validation_method": "python",
     "source_file": ".writing_guides/general/pishi sokrashai.pdf",
     "source_page": 55,
     "source_quote": "Относитесь подозрительно к любому прилагательному. Если оно несет необъективную оценку - насторожитесь.",
     "group": "general",
-    "avoid_terms": [],
+    "avoid_terms": [
+      "авторитетный",
+      "активный",
+      "актуальный",
+      "астрономический",
+      "аутентичный"
+    ],
     "duplicate_of": "",
     "conflicts": {},
     "approved": true
@@ -4882,35 +4695,6 @@
     "approved": true
   },
   {
-    "id": "R324",
-    "category": "language",
-    "instruction": "Avoid evaluative adjectives such as those listed in the guide's examples.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "python",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 62,
-    "source_quote": "Примеры оценок авторитетный активный актуальный астрономический аутентичный",
-    "group": "general",
-    "avoid_terms": [
-      "авторитетный",
-      "активный",
-      "актуальный",
-      "астрономический",
-      "аутентичный"
-    ],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
     "id": "R325",
     "category": "language",
     "instruction": "Do not stack intensifiers on top of evaluations; use facts instead.",
@@ -4957,9 +4741,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R265": "R328 says to use credible stories and details instead of evaluations, while R329 says to combine facts with evaluations when they help, so a text cannot both avoid and include evaluative statements..."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -5029,29 +4811,6 @@
     "approved": true
   },
   {
-    "id": "R336",
-    "category": "language",
-    "instruction": "Замените штампы одним точным словом.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 72,
-    "source_quote": "Штамп обозначает одно слово, но выражается несколькими:",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
     "id": "R338",
     "category": "reporting",
     "instruction": "Опирайтесь на факты, а не на владение штампами.",
@@ -5094,9 +4853,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R522": "R339 forbids starting with introductory preludes, while R522 recommends starting with a story, which is a prelude before the essence."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -5112,12 +4869,23 @@
     ],
     "priority": "required",
     "severity": "blocking",
-    "validation_method": "ai",
+    "validation_method": "python",
     "source_file": ".writing_guides/general/pishi sokrashai.pdf",
     "source_page": 74,
     "source_quote": "Эта задача решается без красивых фраз и штампов.",
     "group": "general",
-    "avoid_terms": [],
+    "avoid_terms": [
+      "а именно",
+      "а также",
+      "безоговорочно",
+      "ввиду",
+      "в надлежащем порядке",
+      "в соответствии с",
+      "в целях",
+      "в связи",
+      "в силу",
+      "во избежание"
+    ],
     "duplicate_of": "",
     "conflicts": {},
     "approved": true
@@ -5139,29 +4907,6 @@
     "source_file": ".writing_guides/general/pishi sokrashai.pdf",
     "source_page": 74,
     "source_quote": "Если они есть, достаточно изложить их простым языком. Если мыслей нет, то колонке не помогут украшательства",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R343",
-    "category": "language",
-    "instruction": "Replace wordy everyday clichés with a single concrete word.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 76,
-    "source_quote": "Бытовые штампы безобидны во всем, кроме длины. Чаще всего эти многословные конструкции ужимаются до одного слова",
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
@@ -5446,40 +5191,6 @@
     "approved": true
   },
   {
-    "id": "R358",
-    "category": "language",
-    "instruction": "Избавляйтесь от бюрократического языка везде, где можете.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "python",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 85,
-    "source_quote": "Избавляйтесь от бюрократского языка везде, где можете. Первый шаг - удаляйте паразиты времени, это проще всего.",
-    "group": "general",
-    "avoid_terms": [
-      "а именно",
-      "а также",
-      "безоговорочно",
-      "ввиду",
-      "в надлежащем порядке",
-      "в соответствии с",
-      "в целях",
-      "в связи",
-      "в силу",
-      "во избежание"
-    ],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
     "id": "R360",
     "category": "language",
     "instruction": "Никогда не прикрывайте канцеляризмами плохие новости — всегда выбирайте правду, даже неудобную.",
@@ -5742,29 +5453,6 @@
     "approved": true
   },
   {
-    "id": "R377",
-    "category": "language",
-    "instruction": "Do not overload a scientific text with jargon where simple words suffice; using terms correctly is not the same as showing off.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 104,
-    "source_quote": "Правильно использовать термины и перегружать текст заумью - не одно и то же",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
     "id": "R378",
     "category": "language",
     "instruction": "You may use a complex word when it carries an important nuance, but do not rely on the word alone to do the work.",
@@ -5781,52 +5469,6 @@
     "source_file": ".writing_guides/general/pishi sokrashai.pdf",
     "source_page": 105,
     "source_quote": "Если заумное слово несет важный смысловой нюанс, у вас есть полное право использовать его в тексте",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R379",
-    "category": "language",
-    "instruction": "Explain important nuances in detail for novice readers instead of relying on a single technical term.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 106,
-    "source_quote": "Важные нюансы объясняйте подробно",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R380",
-    "category": "language",
-    "instruction": "Do not expect one well-chosen word to solve your task; if the word is not fully clear, the reader will miss the whole text.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 106,
-    "source_quote": "Не надейтесь, что одно метко поставленное слово решит вашу задачу. Если это слово окажется не до конца понятным, читатель не поймет весь текст.",
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
@@ -6000,29 +5642,6 @@
     "approved": true
   },
   {
-    "id": "R399",
-    "category": "language",
-    "instruction": "Speak honestly, directly and respectfully rather than with timid politeness.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 120,
-    "source_quote": "А вот говорить честно, прямо и уважительно - единицы. Присоединяйтесь к ним.",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
     "id": "R401",
     "category": "language",
     "instruction": "Express actions with verbs instead of deverbal nouns so the text is lively and interesting.",
@@ -6138,29 +5757,6 @@
     "approved": true
   },
   {
-    "id": "R409",
-    "category": "language",
-    "instruction": "Replace vague words with exact, concrete information the reader can picture.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 136,
-    "source_quote": "Неопределенные - слова, которые вместо точной информации дают неточную, поэтому их невозможно представить",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
     "id": "R410",
     "category": "language",
     "instruction": "Define every vague quantity or reference precisely.",
@@ -6208,7 +5804,9 @@
       "не менее"
     ],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R413": "R411 requires replacing approximations with rounded exact numbers, while R413 says not to give a precise number when the reader does not need exact calculations."
+    },
     "approved": true
   },
   {
@@ -6255,7 +5853,7 @@
     "avoid_terms": [],
     "duplicate_of": "",
     "conflicts": {
-      "R416": "R416 requires always stating the exact price, while R413 advises against giving the most precise figure when exact calculations are not needed."
+      "R411": "R411 requires replacing approximations with rounded exact numbers, while R413 says not to give a precise number when the reader does not need exact calculations."
     },
     "approved": true
   },
@@ -6328,9 +5926,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R413": "R416 requires always stating the exact price, while R413 advises against giving the most precise figure when exact calculations are not needed."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -6454,30 +6050,6 @@
     "approved": true
   },
   {
-    "id": "R426",
-    "category": "argumentation",
-    "instruction": "Do not present your subjective opinion as a universal fact; state it openly as your own feeling.",
-    "rationale": "",
-    "sections": [
-      "introduction",
-      "discussion"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 151,
-    "source_quote": "Даже если сослаться не на кого, есть ваше личное ощущение, с которым нельзя поспорить. Поэтому не стыдно признаваться, что вы исходите из субъективного мнения",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
     "id": "R427",
     "category": "language",
     "instruction": "Avoid phrases that attribute opinions to everyone or to unspecified people.",
@@ -6548,7 +6120,9 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R210": "R429 says to let the reader draw conclusions from facts without pushing the topic, while R531 requires arguments that logically lead the reader to the goal."
+    },
     "approved": true
   },
   {
@@ -6624,29 +6198,6 @@
     "approved": true
   },
   {
-    "id": "R433",
-    "category": "language",
-    "instruction": "Replace vague, abstract phrasings with concrete facts and specifics.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 154,
-    "source_quote": "они не знают, как написать лучше. Но вы не ведитесь. Размытые формулировки здесь не помогут.",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
     "id": "R434",
     "category": "structure",
     "instruction": "Do not write a text whose purpose and audience cannot be identified.",
@@ -6710,29 +6261,6 @@
     "source_file": ".writing_guides/general/pishi sokrashai.pdf",
     "source_page": 155,
     "source_quote": "Им нужна будет «фактура» и «мясо», как говорят журналисты. Дайте им то, что они ищут.",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R437",
-    "category": "argumentation",
-    "instruction": "Prove qualitative claims like 'highly qualified' with evidence, or reframe them honestly.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 156,
-    "source_quote": "Хороший редактор тут же хочет спросить, чем доказать квалификацию.",
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
@@ -6848,29 +6376,6 @@
     "source_file": ".writing_guides/general/pishi sokrashai.pdf",
     "source_page": 159,
     "source_quote": "автор должен был заранее убедиться, что хорошо понимает каждое сказанное слово, а не умничает перед читателями.",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R444",
-    "category": "language",
-    "instruction": "Do not sprinkle in terms to appear knowledgeable; write simply instead.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 159,
-    "source_quote": "А тот, кто умничает и сыплет терминами, часто знает предмет поверхностно.",
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
@@ -7216,29 +6721,6 @@
     "source_file": ".writing_guides/general/pishi sokrashai.pdf",
     "source_page": 174,
     "source_quote": "Ошибкой было бы просто втиснуть все новые сущности в одно предложение в надежде, что неподготовленный читатель и так во всем разберется",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R462",
-    "category": "language",
-    "instruction": "Anticipate what your readers already know and what needs explanation.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 174,
-    "source_quote": "Автор должен предугадать, что знают его читатели.",
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
@@ -7676,29 +7158,6 @@
     "approved": true
   },
   {
-    "id": "R488",
-    "category": "language",
-    "instruction": "If you run out of breath reading a sentence aloud, split, shorten or rephrase it.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 195,
-    "source_quote": "если при чтении вслух вам не хватило воздуха, значит, предложение слишком длинное - тогда разделяйте, сокращайте и переформулируйте",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
     "id": "R489",
     "category": "language",
     "instruction": "Fix everything that is hard to read.",
@@ -7857,29 +7316,6 @@
     "source_file": ".writing_guides/general/pishi sokrashai.pdf",
     "source_page": 204,
     "source_quote": "Следите за всеми конструкциями, которые разделяют сплошное повествование:",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R498",
-    "category": "language",
-    "instruction": "Simplify anything that sounds overly convoluted.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 204,
-    "source_quote": "Если звучит заумно - упрощайте",
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
@@ -8136,7 +7572,9 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R214": "R214 requires every paragraph to end with a concluding sentence, while R518 says to omit the closing conclusion when it would duplicate the first sentence."
+    },
     "approved": true
   },
   {
@@ -8228,9 +7666,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R339": "R339 forbids starting with introductory preludes, while R522 recommends starting with a story, which is a prelude before the essence."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -8250,52 +7686,6 @@
     "source_file": ".writing_guides/general/pishi sokrashai.pdf",
     "source_page": 230,
     "source_quote": "Плохо, когда поток сознания проникает в информационный стиль, где сживаться с рассказчиком не нужно",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R531",
-    "category": "argumentation",
-    "instruction": "Support the main claim with arguments that logically lead the reader to the goal.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "required",
-    "severity": "blocking",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 235,
-    "source_quote": "Чтобы читатель понял нашу мысль из пункта «Б», ее нужно как-то доказать - привести аргументы. Каждый аргумент должен логически подводить читателя к цели",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R532",
-    "category": "structure",
-    "instruction": "Do not digress to adjacent but unimportant topics.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "required",
-    "severity": "blocking",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 236,
-    "source_quote": "Это было отступление от темы. Оно нас немного сбило с пути",
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
@@ -8392,9 +7782,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R538": "A goal that improves the reader's life depends on the reader's reactions, which R538 says to avoid when setting a goal."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -8440,9 +7828,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R536": "A goal that improves the reader's life depends on the reader's reactions, which R538 says to avoid when setting a goal."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -8953,29 +8339,6 @@
     "approved": true
   },
   {
-    "id": "R563",
-    "category": "structure",
-    "instruction": "Include only the parts that serve the article's stated goal; drop material that does not fit this particular article.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 258,
-    "source_quote": "Когда мы выбрали цель и придумали модули, стало ясно, какие части статьи нам нужны, а какие - нет.",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
     "id": "R565",
     "category": "structure",
     "instruction": "Give the article both an introduction and a conclusion so it does not read as a set of disconnected modules.",
@@ -8996,7 +8359,9 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R569": "R565 requires every article to have an introduction, while R569 says many articles can do without one."
+    },
     "approved": true
   },
   {
@@ -9089,7 +8454,7 @@
     "avoid_terms": [],
     "duplicate_of": "",
     "conflicts": {
-      "R593": "R569 says many articles can do without an introduction, while R593 requires beginning the article with an introduction."
+      "R565": "R565 requires every article to have an introduction, while R569 says many articles can do without one."
     },
     "approved": true
   },
@@ -9554,9 +8919,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R569": "R569 says many articles can do without an introduction, while R593 requires beginning the article with an introduction."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -9671,7 +9034,9 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R616": "R598 demands writing in detail and keeping even obvious everyday details, while R616 requires removing optional information from the text."
+    },
     "approved": true
   },
   {
@@ -9714,29 +9079,6 @@
     "source_file": ".writing_guides/general/pishi sokrashai.pdf",
     "source_page": 286,
     "source_quote": "мы постарались поставить иллюстрации в едином масштабе и одном ракурсе, чтобы у читателя сложилось представление о размерах и форме контроллеров",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R601",
-    "category": "language",
-    "instruction": "Explain each new term by building on what the reader already knows, moving from simple to complex.",
-    "rationale": "",
-    "sections": [
-      "all"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 288,
-    "source_quote": "Первое решение этой проблемы - объяснить каждый термин по цепочке, отталкиваясь от того, что читатель уже знает",
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
@@ -9970,7 +9312,9 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R598": "R598 demands writing in detail and keeping even obvious everyday details, while R616 requires removing optional information from the text."
+    },
     "approved": true
   },
   {
@@ -10404,30 +9748,6 @@
     "source_file": ".writing_guides/general/pishi sokrashai.pdf",
     "source_page": 318,
     "source_quote": "Но это не значит, что рекламный текст обеспечивает продажи.",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R645",
-    "category": "reporting",
-    "instruction": "Support the text with strong illustrations, since images convince readers more than words alone.",
-    "rationale": "",
-    "sections": [
-      "introduction",
-      "discussion"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 320,
-    "source_quote": "Иллюстрации сильнее текста, поэтому не пренебрегайте ими.",
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
@@ -10988,30 +10308,6 @@
     "source_file": ".writing_guides/general/pishi sokrashai.pdf",
     "source_page": 368,
     "source_quote": "Знание деталей, честность и польза всегда побеждают.",
-    "group": "general",
-    "avoid_terms": [],
-    "duplicate_of": "",
-    "conflicts": {},
-    "approved": true
-  },
-  {
-    "id": "R676",
-    "category": "reporting",
-    "instruction": "State your limitations openly rather than claiming nothing is impossible.",
-    "rationale": "",
-    "sections": [
-      "introduction",
-      "discussion"
-    ],
-    "study_designs": [
-      "all"
-    ],
-    "priority": "recommended",
-    "severity": "warning",
-    "validation_method": "ai",
-    "source_file": ".writing_guides/general/pishi sokrashai.pdf",
-    "source_page": 369,
-    "source_quote": "К сожалению, мы не сможем помочь, если торт нужен сегодня.",
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",

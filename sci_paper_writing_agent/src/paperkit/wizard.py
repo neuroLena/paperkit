@@ -29,20 +29,20 @@ TEXT_INPUTS = {
     "limitations": ("inputs/limitations.md", "Limitations and assumptions", True),
 }
 CONVERTIBLE = {".docx", ".odt", ".rtf", ".html", ".htm", ".tex"}
+# In the order of work. The numbers are the step numbers of the README, so "step 6" and "menu 6" are the same thing.
 MENU = {
     "1": "Check inputs and fill in what is missing",
-    "2": "Dry run on a stand-in model (no API key, no cost, your files are not changed)",
-    "3": "Plan the claim table for a section        (calls the API)",
-    "4": "Show and approve the claim table",
-    "5": "Run writer -> gates -> reviewer            (calls the API)",
-    "6": "Validate the current draft (gates only)",
-    "7": "Build the paper and the report",
-    "8": "Show section statuses",
-    "9": "Choose the model provider and test the connection",
-    "f": "Draft facts.csv from the Results section           (calls the API)",
-    "k": "Draft key_messages.md from the Results section     (calls the API)",
-    "r": "Writing rules: read the guides, check, approve     (reading and checking call the API)",
-    "e": "Search the literature for a section's claims       (calls the API and Semantic Scholar)",
+    "2": "Choose the model provider and test the connection",
+    "3": "Optional: dry run on a stand-in model (no API key, no cost, your files are not changed)",
+    "4": "Optional: draft facts.csv or key_messages.md from the Results    (calls the API)",
+    "5": "Optional: writing rules from your guides: read, check, approve   (reading and checking call the API)",
+    "6": "Plan the claim table for a section                               (calls the API)",
+    "7": "Optional: search the literature for a section's claims           (calls the API and Semantic Scholar)",
+    "8": "Show and approve the claim table",
+    "9": "Run writer -> gates -> reviewer                                  (calls the API)",
+    "10": "Build the paper and the report",
+    "v": "Any time: validate the current draft (gates only)",
+    "s": "Any time: show section statuses",
     "q": "Quit",
 }
 
@@ -85,8 +85,9 @@ class UI:
 
     def choose(self, prompt: str, options: dict[str, str], default: str = "") -> str:
         self.out(prompt)
+        width = max(map(len, options))                             # "[10]" is wider than "[9]": keep the labels in line
         for key, label in options.items():
-            self.out(f"  [{key}] {label}")
+            self.out(f"  [{key}] {' ' * (width - len(key))}{label}")
         while True:
             answer = self.ask(f"> [{default}] " if default else "> ").lower() or default
             if answer not in options and keys.latin(answer) in options:
@@ -383,7 +384,8 @@ def show_claims(ui: UI, table: ClaimTable) -> None:
         extra = [f"facts: {', '.join(c.fact_ids)}" if c.fact_ids else "",
                  f"cites: {', '.join(c.cite_keys)}" if c.cite_keys else "",
                  f"assumes: {'; '.join(c.assumptions)}" if c.assumptions else "",
-                 "added by the evidence search" if c.origin else ""]
+                 "added by the evidence search" if c.origin else "",
+                 f"from your draft: [{c.draft_mark}]" if c.draft_mark else ""]
         if any(extra):
             ui.out("      " + "   ".join(e for e in extra if e))
 
@@ -422,7 +424,7 @@ def _confirm_api(ui: UI, *kinds: str) -> bool:
     routes = {kind: agents.route(kind) for kind in kinds}
     for provider in sorted({provider for provider, _ in routes.values()}):
         if not agents.has_key(provider):
-            ui.out(f"No key is set for {provider}, so this call will fail. Menu 9 can save one.")
+            ui.out(f"No key is set for {provider}, so this call will fail. Menu 2 can save one.")
     used = "; ".join(f"{kind}: {provider} {model}" for kind, (provider, model) in routes.items())
     return ui.confirm(f"This calls the model API ({used}). Continue?", False)
 
@@ -458,7 +460,7 @@ def act_plan(ui: UI, root: Path) -> None:
     show_claims(ui, table)
     if issues:
         show_issues(ui, issues)
-    ui.out(f"Read it, correct {p.claims_path(sec_id)} if needed, then approve it with menu 4.")
+    ui.out(f"Read it, correct {p.claims_path(sec_id)} if needed, then approve it with menu 8.")
 
 
 def act_approve(ui: UI, root: Path) -> None:
@@ -468,7 +470,7 @@ def act_approve(ui: UI, root: Path) -> None:
     sec_id = _section(ui, p)
     table = p.load_claims(sec_id)
     if table is None:
-        ui.out("There is no claim table yet. Plan it first (menu 3).")
+        ui.out("There is no claim table yet. Plan it first (menu 6).")
         return
     show_claims(ui, table)
     if table.approved or not ui.confirm("Approve this table?", False):
@@ -487,7 +489,7 @@ def act_run(ui: UI, root: Path) -> None:
     sec_id = _section(ui, p)
     table = p.load_claims(sec_id)
     if table is None or not table.approved:
-        ui.out("The claim table must be planned (menu 3) and approved (menu 4) first.")
+        ui.out("The claim table must be planned (menu 6) and approved (menu 8) first.")
         return
     if not _confirm_api(ui, "writer", "reviewer"):
         return
@@ -497,9 +499,11 @@ def act_run(ui: UI, root: Path) -> None:
         ui.out(f"Draft: {p.root / 'drafts' / f'{sec_id}.md'}")
     elif status == "ESCALATED":
         ui.out(f"Open issues: {p.root / 'state' / 'reviews' / f'{sec_id}.open.json'}")
+        ui.out("To accept the latest draft as it is, use menu v.")
 
 
 def act_validate(ui: UI, root: Path) -> None:
+    """Gates on the current draft. A draft that did not pass can then be accepted by force."""
     p = _project(ui, root)
     if p is None:
         return
@@ -521,10 +525,11 @@ def act_validate(ui: UI, root: Path) -> None:
         return
     final, left = orchestrator.force(p, sec_id)
     ui.out(f"{sec_id}: FORCED -> {final.relative_to(p.root).as_posix()}")
-    ui.out(f"  {len(left)} open problem(s) stay listed in build/report.md. Menu 7 builds the paper with this draft.")
+    ui.out(f"  {len(left)} open problem(s) stay listed in build/report.md. Menu 10 builds the paper with this draft.")
 
 
 def act_build(ui: UI, root: Path) -> None:
+    """Builds the paper and the report. With blocking problems open it asks whether to build anyway."""
     p = _project(ui, root)
     if p is None:
         return
@@ -603,6 +608,31 @@ def act_rules(ui: UI, root: Path) -> None:
         rules_ingest.run(root, "list", out=ui.out)
 
 
+def _search_scope(ui: UI, p: orchestrator.Project, sec_id: str) -> dict | None:
+    """Which claims to search for, as arguments for evidence.run. None means: back, nothing is searched."""
+    table = p.load_claims(sec_id)
+    if table is None:
+        return {}                                            # the search itself says that there is no claim table
+    every, marked = evidence.targets(table), evidence.to_write(table)
+    options = {}
+    if marked:
+        options["w"] = (f"only the parts of your draft marked [WRITE] or [CHANGE]: {len(marked)} claim(s), "
+                        f"{', '.join(c.id for c in marked)}")
+    elif orchestrator.draft_marks(p.draft(sec_id)) & set(evidence.TO_WRITE):
+        ui.out("Your starting draft has [WRITE] or [CHANGE] marks, but this claim table does not note which claims "
+               "come from them. Plan the section again (menu 6) to get that.")
+    options.update({"a": f"all {len(every)} claim(s)", "c": "claims you name", "b": "back"})
+    choice = ui.choose("Search for which claims?", options, default="w" if marked else "a")
+    if choice == "b":
+        return None
+    if choice == "w":
+        return {"to_write": True}
+    if choice == "c":
+        ids = ui.text("Claim ids, for example C4 C7").replace(",", " ").split()
+        return {"ids": ids} if ids else None
+    return {}
+
+
 def act_evidence(ui: UI, root: Path) -> None:
     p = _project(ui, root)
     if p is None:
@@ -614,12 +644,17 @@ def act_evidence(ui: UI, root: Path) -> None:
     choice = ui.choose("What now?", {
         "x": "search the literature for this section's claims (calls the API and Semantic Scholar)",
         "a": "go through the suggestions that have no decision yet",
+        "y": "accept all suggested papers at once",
         "p": "carry the accepted suggestions into the claim table",
         "l": "list all suggestions", "b": "back"}, default="b")
-    if choice == "x" and _confirm_api(ui, "literature"):
-        evidence.run(root, "search", sec_id, out=ui.out)
+    if choice == "x":
+        scope = _search_scope(ui, p, sec_id)
+        if scope is not None and _confirm_api(ui, "literature"):
+            evidence.run(root, "search", sec_id, out=ui.out, **scope)
     elif choice == "a":
         evidence.run(root, "review", sec_id, out=ui.out, ask=ui.ask)
+    elif choice == "y":
+        evidence.run(root, "accept", sec_id, out=ui.out, everything=True)
     elif choice == "p":
         add = evidence.missing_from_library(root, sec_id) > 0 and ui.confirm(
             "Some accepted papers are not in refs/library.bib. Add them to that file now? "
@@ -630,7 +665,7 @@ def act_evidence(ui: UI, root: Path) -> None:
 
 
 def _draft_from_results(ui: UI, root: Path, what: str) -> None:
-    """Menu f and k: the same drafting step that the input checklist offers, reachable at any time."""
+    """Menu 4: the same drafting step that the input checklist offers, reachable at any time."""
     name = "inputs/facts.csv" if what == "facts" else "inputs/key_messages.md"
     untouched = extract.facts_are_default(root) if what == "facts" else extract.messages_are_default(root)
     if not untouched and not ui.confirm(f"{name} already has content and will be replaced. Continue?", False):
@@ -638,17 +673,17 @@ def _draft_from_results(ui: UI, root: Path, what: str) -> None:
     draft_with_model(ui, root, what)
 
 
-def act_facts(ui: UI, root: Path) -> None:
-    _draft_from_results(ui, root, "facts")
+def act_drafts(ui: UI, root: Path) -> None:
+    """Menu 4: one of the two input files that a model can draft from the Results section."""
+    choice = ui.choose("Draft which file from the Results section?",
+                       {"f": "inputs/facts.csv", "k": "inputs/key_messages.md", "b": "back"}, default="b")
+    if choice != "b":
+        _draft_from_results(ui, root, "facts" if choice == "f" else "key-messages")
 
 
-def act_key_messages(ui: UI, root: Path) -> None:
-    _draft_from_results(ui, root, "key-messages")
-
-
-ACTIONS = {"1": act_inputs, "2": act_dry_run, "3": act_plan, "4": act_approve,
-           "5": act_run, "6": act_validate, "7": act_build, "8": act_status, "9": act_models,
-           "f": act_facts, "k": act_key_messages, "r": act_rules, "e": act_evidence}
+ACTIONS = {"1": act_inputs, "2": act_models, "3": act_dry_run, "4": act_drafts, "5": act_rules,
+           "6": act_plan, "7": act_evidence, "8": act_approve, "9": act_run, "10": act_build,
+           "v": act_validate, "s": act_status}
 
 
 def menu(ui: UI, root: Path) -> int:

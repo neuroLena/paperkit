@@ -68,7 +68,6 @@ def main(argv: list[str] | None = None) -> int:
     bld.add_argument("--force", action="store_true",
                      help="build even if blocking problems are open; an unfinished section goes in with its latest draft")
     sub.add_parser("wiki-lint", help="check the wiki pages")
-    
     sub.add_parser("ping", help="show which model each agent uses and send each one a small test request")
     ext = sub.add_parser("extract", help="draft facts.csv and key_messages.md from the Results section (calls the model)")
     ext.add_argument("what", nargs="?", choices=["all", "facts", "key-messages"], default="all")
@@ -85,7 +84,12 @@ def main(argv: list[str] | None = None) -> int:
     evi.add_argument("action", choices=["search", "list", "review", "accept", "reject", "apply"],
                      help="search calls the model and Semantic Scholar; review asks about each suggestion in turn")
     evi.add_argument("section", nargs="?", help="may be left out when paper.yaml has one section")
-    evi.add_argument("ids", nargs="*", help="suggestion ids such as E2 A1, for accept and reject")
+    evi.add_argument("ids", nargs="*", help="for accept and reject: suggestion ids such as E2 A1; "
+                                            "for search: claim ids such as C4 C7, to search for those claims only")
+    evi.add_argument("--to-write", action="store_true",
+                     help="search only for the claims from the [WRITE: ...] and [CHANGE: ...] parts of your starting draft")
+    evi.add_argument("--all", action="store_true",
+                     help="with accept: accept every undecided paper whose label was checked against its abstract")
     evi.add_argument("--fresh", action="store_true", help="search and ask again instead of using saved answers")
     evi.add_argument("--add-to-library", action="store_true",
                      help="append accepted papers to refs/library.bib (only if Zotero does not write that file)")
@@ -150,7 +154,8 @@ def main(argv: list[str] | None = None) -> int:
         if section not in names:
             print(f"Name the section: paperkit evidence {args.action} <section>, one of: {', '.join(names)}")
             return 1
-        return evidence.run(root, args.action, section, ids, args.fresh, args.add_to_library, out=_say)
+        return evidence.run(root, args.action, section, ids, args.fresh, args.add_to_library, out=_say,
+                            everything=args.all, to_write=args.to_write)
     if cmd == "status":
         status = p.status()
         for sec in p.spec.sections:

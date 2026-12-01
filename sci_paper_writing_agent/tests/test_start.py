@@ -445,20 +445,44 @@ def test_menu_drafts_facts_and_key_messages_and_asks_before_replacing(fresh):
     assert set(wizard.MENU) == set(wizard.ACTIONS) | {"q"}               # every menu line has its action
     (fresh / "inputs" / "results.md").write_text(RESULTS_TEXT, encoding="utf-8")
     agents.LLM = fake_model(facts=["n = 412"], messages=["Y varies by age group."])
-    ui, printed = scripted(["y"])                                        # the files are placeholders: only the API question
-    wizard.ACTIONS["f"](ui, fresh)
-    ui, printed_k = scripted(["y"])
-    wizard.ACTIONS["k"](ui, fresh)
+    ui, printed = scripted(["f", "y"])                                   # facts; the file is a placeholder: only the API question
+    wizard.ACTIONS["4"](ui, fresh)
+    ui, printed_k = scripted(["k", "y"])                                 # key messages
+    wizard.ACTIONS["4"](ui, fresh)
     assert status(fresh)["facts"] is True and status(fresh)["key_messages"] is True
     assert any("F1   n = 412" in row for row in printed) and any("Y varies by age group." in row for row in printed_k)
 
     agents.LLM = fake_model(facts=["r = 0.29"], messages=["X is associated with Y."])
-    ui, printed = scripted(["n"])                                        # real content now: asked first, and "no" keeps it
-    wizard.ACTIONS["f"](ui, fresh)
+    ui, printed = scripted(["f", "n"])                                   # real content now: asked first, and "no" keeps it
+    wizard.ACTIONS["4"](ui, fresh)
     assert "n = 412" in (fresh / "inputs" / "facts.csv").read_text(encoding="utf-8")
-    ui, printed = scripted(["y", "y"])                                   # yes to replacing, yes to the API call
-    wizard.ACTIONS["f"](ui, fresh)
+    ui, printed = scripted(["f", "y", "y"])                              # yes to replacing, yes to the API call
+    wizard.ACTIONS["4"](ui, fresh)
     assert "r = 0.29" in (fresh / "inputs" / "facts.csv").read_text(encoding="utf-8")
+    ui, printed = scripted([""])                                         # Enter: back, nothing is asked or changed
+    wizard.ACTIONS["4"](ui, fresh)
+    assert "r = 0.29" in (fresh / "inputs" / "facts.csv").read_text(encoding="utf-8")
+
+
+def test_the_menu_follows_the_order_of_work_and_the_step_numbers_of_the_readme(fresh):
+    assert list(wizard.MENU) == ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "v", "s", "q"]
+    steps = [wizard.act_inputs, wizard.act_models, wizard.act_dry_run, wizard.act_drafts, wizard.act_rules,
+             wizard.act_plan, wizard.act_evidence, wizard.act_approve, wizard.act_run, wizard.act_build]
+    assert [wizard.ACTIONS[str(n)] for n in range(1, 11)] == steps
+    assert wizard.ACTIONS["v"] is wizard.act_validate and wizard.ACTIONS["s"] is wizard.act_status
+
+    done = []
+    for key in wizard.ACTIONS:                                           # every key reaches its own step, "10" included
+        wizard.ACTIONS[key] = lambda ui, root, key=key: done.append(key)
+    try:
+        ui, printed = scripted(["10", "1", "ы", "М", "11", "0", "q"])    # s and v typed on the Russian layout
+        assert wizard.menu(ui, fresh) == 0
+    finally:
+        wizard.ACTIONS.update(dict(zip([str(n) for n in range(1, 11)], steps)), v=wizard.act_validate, s=wizard.act_status)
+    assert done == ["10", "1", "s", "v"]
+    assert "  [9]  Run writer -> gates -> reviewer                                  (calls the API)" in printed
+    assert "  [10] Build the paper and the report" in printed and "  [v]  Any time: validate the current draft (gates only)" in printed
+    assert sum(row.startswith("Type one of: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, v, s, q") for row in printed) == 2
 
 
 DRAFT_EMPTY = "<!--\nHOW TO USE\n[WRITE: an example inside the comment]\n-->\n\n## Principal findings\n\n## Limitations\n"
@@ -513,4 +537,115 @@ def test_an_action_marker_left_in_a_draft_is_blocked(fresh):
     draft = "## Principal findings\n\nWe observed an association ({{F1}}). [WRITE: more] <!-- C1 -->\n"
     issues = run_gates(draft, p.ctx("discussion", table))
     assert any(i.gate == "structure" and "Action marker" in i.message and i.excerpt == "[WRITE: more]" for i in issues)
+
+
+def test_checklist_notes_what_in_a_starting_draft_will_not_work_as_meant(fresh):
+    fill_all(fresh)
+    draft = fresh / "inputs" / "discussion_draft.md"
+    draft.write_text("<!-- how to use -->\n\n## Principal findings\n\nFirst paragraph of mine.\nSecond line of it.\n\n"
+                     "[KEEP]\n\n## Conclusion:\n\nKept text. [KEEP]\n\n[WRITE: the rest]\n", encoding="utf-8")
+    notes = preflight.draft_notes(fresh, "discussion")
+    assert notes == [
+        "13 of the 300 words allowed are yours already, 287 left for what is still to write",    # headings count too
+        "1 [KEEP] on a line of its own marks nothing: put [KEEP] at the end of each paragraph to keep",
+        "not a heading of paper.yaml: 'Conclusion:'",
+    ]
+    shown = preflight.render(preflight.check_inputs(fresh))
+    assert "the model starts from it\n" in shown and "note: 1 [KEEP] on a line of its own marks nothing" in shown
+
+    draft.write_text("## Principal findings\n\nFirst paragraph of mine. [KEEP]\n\n## Conclusion\n\n"
+                     + " ".join(["word"] * 300) + "\n", encoding="utf-8")
+    assert preflight.draft_notes(fresh, "discussion") == ["your own text has 307 words, the limit is 300"]
+    draft.write_text("## Principal findings\n", encoding="utf-8")                  # headings only: nothing to note
+    assert preflight.draft_notes(fresh, "discussion") == []
+    assert "note:" not in preflight.render(preflight.check_inputs(fresh))
+
+
+def too_long(system, user, schema):
+    """The stand-in model, but every draft is far over the word limit."""
+    answer = dryrun.stand_in(system, user, schema)
+    if schema.__name__ == "Draft":
+        answer = answer.model_copy(update={"markdown": answer.markdown + "\n\n" + " ".join(["extra"] * 400) + "\n"})
+    return answer
+
+
+def escalated(fresh):
+    fill_all(fresh)
+    agents.LLM = too_long
+    p = orchestrator.Project(fresh)
+    orchestrator.plan(p, "discussion")
+    assert orchestrator.approve(p, "discussion") == []
+    assert orchestrator.run_section(p, "discussion") == "ESCALATED"
+    return lambda: orchestrator.Project(fresh).status()["discussion"]
+
+
+def test_menu_can_force_a_build_and_accept_a_draft_by_force(fresh):
+    now = escalated(fresh)
+    paper, final = fresh / "build" / "paper.md", fresh / "drafts" / "discussion.md"
+
+    ui, printed = scripted(["n"])                                  # 10: blocked, and you say no
+    wizard.act_build(ui, fresh)
+    assert sum("No finished draft for section 'discussion'" in row for row in printed) == 1
+    assert "extra extra" not in paper.read_text(encoding="utf-8")
+
+    ui, printed = scripted(["y"])                                  # 10: build anyway, the latest round goes in
+    wizard.act_build(ui, fresh)
+    assert any("its latest draft drafts/discussion.r3.md was used" in row for row in printed)
+    assert any("Forced build:" in row for row in printed)
+    assert "extra extra" in paper.read_text(encoding="utf-8") and now() == "ESCALATED" and not final.exists()
+
+    ui, printed = scripted(["n"])                                  # v: the problems, then the question; you say no
+    wizard.act_validate(ui, fresh)
+    assert printed[0] == "Checked: drafts/discussion.r3.md" and any("Too long:" in row for row in printed)
+    assert now() == "ESCALATED" and not final.exists()
+
+    ui, printed = scripted(["y"])                                  # v: accept it as it is
+    wizard.act_validate(ui, fresh)
+    assert now() == "FORCED" and final.exists()
+    assert any(row == "discussion: FORCED -> drafts/discussion.md" for row in printed)
+
+    ui, printed = scripted([])                                     # 10: no question any more
+    wizard.act_build(ui, fresh)
+    report = (fresh / "build" / "report.md").read_text(encoding="utf-8")
+    assert "- discussion: FORCED (accepted by you, " in report and "- [forced] discussion / structure: Too long:" in report
+    assert any("discussion: accepted by you (FORCED)" in row for row in printed) and "  ok" not in printed
+    assert "extra extra" in paper.read_text(encoding="utf-8")
+
+    ui, printed = scripted([])                                     # v: already accepted, so nothing is asked
+    wizard.act_validate(ui, fresh)
+    assert printed[0] == "Checked: drafts/discussion.md" and any("already accepted by you" in row for row in printed)
+
+
+def test_menu_does_not_offer_to_force_a_section_that_passed(fresh):
+    fill_all(fresh)
+    agents.LLM = dryrun.stand_in
+    p = orchestrator.Project(fresh)
+    orchestrator.plan(p, "discussion")
+    orchestrator.approve(p, "discussion")
+    assert orchestrator.run_section(p, "discussion") == "DONE"
+    for action in (wizard.act_validate, wizard.act_build):
+        ui, printed = scripted([])                                 # a question would fail here: there is no answer
+        action(ui, fresh)
+    assert orchestrator.Project(fresh).status()["discussion"] == "DONE"
+
+
+def test_cli_force_flags(fresh, capsys):
+    now = escalated(fresh)
+    root = ["--root", str(fresh)]
+    assert main(root + ["build"]) == 1 and "No finished draft" in capsys.readouterr().out
+    assert main(root + ["build", "--force"]) == 0
+    assert "drafts/discussion.r3.md was used" in capsys.readouterr().out and now() == "ESCALATED"
+    assert main(root + ["validate", "discussion"]) == 1 and now() == "ESCALATED"
+    capsys.readouterr()
+    assert main(root + ["validate", "discussion", "--force", "--json"]) == 0 and now() == "FORCED"
+    out, err = capsys.readouterr()
+    assert json.loads(out)[0]["gate"] and "discussion: FORCED -> " in err      # the JSON stays clean
+    assert main(root + ["build"]) == 0
+    out = capsys.readouterr().out
+    assert "discussion: accepted by you (FORCED)" in out and "\nok\n" not in out
+    assert main(root + ["status"]) == 0 and "discussion: FORCED" in capsys.readouterr().out
+    (fresh / "drafts" / "discussion.md").unlink()
+    (fresh / "drafts" / "own.md").write_text("## Principal findings\n\nMy own text.\n", encoding="utf-8")
+    assert main(root + ["validate", "discussion", "--file", str(fresh / "drafts" / "own.md"), "--force"]) == 0
+    assert (fresh / "drafts" / "discussion.md").read_text(encoding="utf-8").endswith("My own text.\n")
 

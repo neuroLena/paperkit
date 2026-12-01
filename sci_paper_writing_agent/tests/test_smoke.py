@@ -184,3 +184,104 @@ def test_escalates_when_rounds_run_out(project):
     orchestrator.approve(project, "discussion")
     assert orchestrator.run_section(project, "discussion") == "ESCALATED"
     assert (project.root / "state" / "reviews" / "discussion.open.json").exists()
+
+
+def test_only_code_decides_which_draft_mark_a_claim_carries(project, tmp_path):
+    (tmp_path / "inputs" / "discussion_draft.md").write_text(
+        "## Principal findings\n\nX is associated with Y ({{F1}}). [KEEP]\n\n"
+        "[WRITE: one paragraph on what earlier studies found]\n", encoding="utf-8")
+    assert orchestrator.draft_marks(project.draft("discussion")) == {"KEEP", "WRITE"}
+    answered = [CLAIMS[0].model_copy(update={"draft_mark": "[keep]"}),
+                CLAIMS[1].model_copy(update={"draft_mark": "WRITE: what earlier studies found"}),
+                CLAIMS[2].model_copy(update={"draft_mark": "CHANGE"})]              # the draft has no [CHANGE: ...]
+    seen = []
+
+    def llm(system, user, schema):
+        seen.append(system)
+        return ClaimList(claims=answered)
+
+    agents.LLM = llm
+    table, issues = orchestrator.plan(project, "discussion")
+    assert not issues and [c.draft_mark for c in table.claims] == ["KEEP", "WRITE", ""]
+    assert [c.draft_mark for c in project.load_claims("discussion").claims] == ["KEEP", "WRITE", ""]
+    assert "Set draft_mark on every claim" in seen[0] and "what earlier studies found, with cite_keys" in seen[0]
+
+    (tmp_path / "inputs" / "discussion_draft.md").unlink()                          # no starting draft: no mark at all
+    table, _ = orchestrator.plan(project, "discussion")
+    assert [c.draft_mark for c in table.claims] == ["", "", ""]
+
+
+def always_too_long(system, user, schema):
+    return ClaimList(claims=CLAIMS) if schema is ClaimList else Draft(markdown=TOO_LONG)
+
+
+def test_a_build_can_be_forced_and_an_escalated_draft_can_be_accepted_by_force(project, tmp_path):
+    assert orchestrator.force(project, "discussion")[0] is None            # no draft yet: nothing to accept
+    agents.LLM = always_too_long
+    orchestrator.plan(project, "discussion")
+    orchestrator.approve(project, "discussion")
+    assert orchestrator.run_section(project, "discussion") == "ESCALATED"
+    final = tmp_path / "drafts" / "discussion.md"
+
+    md, issues = build.assemble(tmp_path, project.spec, project.facts)     # as before: the section is left out
+    assert [i.message for i in issues] == ["No finished draft for section 'discussion'"]
+    assert "We observed" not in md.read_text(encoding="utf-8")
+
+    md, issues = build.assemble(tmp_path, project.spec, project.facts, force=True)   # forced build
+    assert issues[0].severity == "blocking"
+    assert issues[0].message == "Section 'discussion' is not finished: its latest draft drafts/discussion.r3.md was used"
+    assert issues[-1].severity == "warning" and issues[-1].message.startswith("Forced build:")
+    assert "We observed" in md.read_text(encoding="utf-8") and "r = 0.31" in md.read_text(encoding="utf-8")
+    assert project.status()["discussion"] == "ESCALATED" and not final.exists()      # a forced build changes no status
+
+    accepted, left = orchestrator.force(project, "discussion")             # forced section: the latest round is accepted
+    assert accepted == final and final.read_text(encoding="utf-8") == TOO_LONG
+    assert project.status()["discussion"] == "FORCED"
+    assert [i.gate for i in left] == ["structure"] and left[0].message.startswith("Too long:")
+    saved = json.loads((tmp_path / "state" / "reviews" / "discussion.forced.json").read_text(encoding="utf-8"))
+    assert saved["from"] == "discussion.r3.md" and saved["reviewer"] == []
+
+    md, issues = build.assemble(tmp_path, project.spec, project.facts)     # the build needs no forcing now
+    assert not issues and "We observed" in md.read_text(encoding="utf-8")
+    text = build.report(tmp_path, project.spec, project.status(), issues,
+                        orchestrator.forced(project)).read_text(encoding="utf-8")
+    assert "- discussion: FORCED (accepted by you, 1 open problem(s))" in text
+    assert "- [forced] discussion / structure: Too long:" in text and "[escalated]" not in text
+    assert "## Where to shorten: discussion" in text
+
+    final.write_text(GOOD, encoding="utf-8")                               # shortened by hand: the report follows
+    assert orchestrator.forced(project) == {"discussion": []}
+    with pytest.raises(KeyError):
+        orchestrator.force(project, "no_such_section")
+
+
+def test_forcing_keeps_what_the_reviewer_left_open_and_a_new_run_replaces_the_forced_draft(project, tmp_path):
+    flagged = [Issue(gate="logic", message="Does not follow", excerpt="This suggests")]
+    agents.LLM = fake_llm([GOOD, GOOD, GOOD], [flagged, flagged, flagged])
+    orchestrator.plan(project, "discussion")
+    orchestrator.approve(project, "discussion")
+    assert orchestrator.run_section(project, "discussion") == "ESCALATED"  # the gates pass, the reviewer does not
+    final, previous = tmp_path / "drafts" / "discussion.md", tmp_path / "drafts" / "discussion.previous.md"
+
+    accepted, left = orchestrator.force(project, "discussion")
+    assert accepted == final and [(i.gate, i.message) for i in left] == [("review:logic", "Does not follow")]
+    assert orchestrator.force(project, "discussion")[1] == left            # forcing again loses nothing
+    text = build.report(tmp_path, project.spec, project.status(), [],
+                        orchestrator.forced(project)).read_text(encoding="utf-8")
+    assert "- [forced] discussion / review:logic: Does not follow | This suggests" in text
+
+    agents.LLM = fake_llm([BAD, BAD, BAD], [])                             # a new run that fails: the forced draft steps aside
+    said = []
+    assert orchestrator.run_section(project, "discussion", said.append) == "ESCALATED"
+    assert not final.exists() and previous.read_text(encoding="utf-8") == GOOD
+    assert any("moved to drafts/discussion.previous.md" in row for row in said)
+    assert said[-1].endswith("-> state/reviews/discussion.open.json")
+    assert orchestrator.forced(project) == {}
+
+    accepted, left = orchestrator.force(project, "discussion", previous)   # any file can be accepted, here the earlier one
+    assert accepted == final and final.read_text(encoding="utf-8") == GOOD and left == []
+    assert project.status()["discussion"] == "FORCED"
+
+    agents.LLM = fake_llm([GOOD], [[]])                                    # a new run that passes: DONE, nothing forced is left
+    assert orchestrator.run_section(project, "discussion") == "DONE"
+    assert orchestrator.force(project, "discussion") == (final, []) and project.status()["discussion"] == "DONE"

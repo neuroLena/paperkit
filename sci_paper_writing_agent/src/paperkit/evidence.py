@@ -36,6 +36,8 @@ LEADS = {"supports": "Earlier work agrees with our finding", "contradicts": "Ear
          "other": "Earlier work bears on our finding"}
 ORIGIN = "evidence search"
 MIN_QUOTE_WORDS = 4
+TO_WRITE = ("WRITE", "CHANGE")            # draft marks of the parts that are still to be written or changed
+CHECKED = ("supports", "contradicts", "mixed")     # labels whose quote code found in the abstract
 
 QUERIES = """You write literature searches for the claims of one section of a scientific paper.
 
@@ -142,8 +144,34 @@ def _cached(root: Path, kind: str, system: str, user: str, schema: type[BaseMode
 
 
 def targets(table) -> list[Claim]:
-    """The claims that are searched: what the paper reports and what it concludes. Not the ones this step added."""
+    """The claims that can be searched: what the paper reports and what it concludes. Not the ones this step added."""
     return [c for c in table.claims if c.category in ("OBSERVED", "INFERRED") and c.origin != ORIGIN]
+
+
+def to_write(table) -> list[Claim]:
+    """The searchable claims from the parts of the starting draft that are still to be written or changed."""
+    return [c for c in targets(table) if c.draft_mark.strip().upper() in TO_WRITE]
+
+
+def chosen(table, sec_id: str, only=None) -> list[Claim]:
+    """The claims one search covers: all of them, the ones still to be written (only="to-write"), or the named ids."""
+    every = targets(table)
+    if only is None:
+        return every
+    if only == "to-write":
+        claims = to_write(table)
+        if not claims:
+            raise ValueError(
+                f"No claim of '{sec_id}' is noted as coming from a [WRITE: ...] or [CHANGE: ...] part of your starting "
+                f"draft. The planner notes that when it builds the table, so plan the section again (menu 6, or: "
+                f"paperkit plan {sec_id}), or name the claims: paperkit evidence search {sec_id} C4 C7")
+        return claims
+    wanted = [str(i).strip().upper() for i in only if str(i).strip()]
+    unknown = sorted(set(wanted) - {c.id.upper() for c in every})
+    if unknown:
+        raise ValueError(f"No such claim to search for: {', '.join(unknown)}. Only OBSERVED and INFERRED claims that "
+                         f"this step did not add can be searched: {', '.join(c.id for c in every)}")
+    return [c for c in every if c.id.upper() in wanted]
 
 
 def _cite(found: dict) -> str:
@@ -206,23 +234,31 @@ def _verdicts(answer: Assessment, screened: list[dict]) -> dict[int, dict]:
     return out
 
 
-def search(root: str | Path, sec_id: str, fresh: bool = False, say=lambda text: None) -> dict:
-    """Searches the literature for every reported and inferred claim of the section. Your earlier decisions are kept."""
+def search(root: str | Path, sec_id: str, fresh: bool = False, say=lambda text: None, only=None) -> dict:
+    """Searches the literature for the reported and inferred claims of the section. Your earlier decisions are kept.
+
+    `only` narrows the search: "to-write" for the claims from the [WRITE: ...] and [CHANGE: ...] parts of the
+    starting draft, or a list of claim ids. What was found earlier for the other claims stays as it is.
+    """
     root = Path(root)
     p = orchestrator.Project(root)
     p.spec.section(sec_id)
     table = p.load_claims(sec_id)
     if table is None:
-        raise ValueError(f"No claim table for '{sec_id}'. Plan the section first (menu 3, or: paperkit plan {sec_id}).")
-    claims = targets(table)
-    if not claims:
+        raise ValueError(f"No claim table for '{sec_id}'. Plan the section first (menu 6, or: paperkit plan {sec_id}).")
+    every = targets(table)
+    if not every:
         raise ValueError(f"The claim table for '{sec_id}' has no OBSERVED or INFERRED claim to search for.")
+    claims = chosen(table, sec_id, only)
+    picked = {c.id for c in claims}
     old = load(root, sec_id)
     before = {f.get("claim_id"): f for f in old["findings"]}
     limit = int(os.environ.get("PAPERKIT_SEARCH_RESULTS") or "5")
     cache_dir = root / ".cache" / "scholar"
     failed: list[str] = []
 
+    if len(claims) < len(every):
+        say(f"evidence: {len(claims)} of {len(every)} claim(s) are searched: {', '.join(c.id for c in claims)}")
     say(f"evidence: writing searches for {len(claims)} claim(s) ...")
     searches = _searches(root, p, claims, fresh)
     number = {"E": 0, "A": 0}
@@ -232,11 +268,16 @@ def search(root: str | Path, sec_id: str, fresh: bool = False, say=lambda text: 
                 found = re.fullmatch(rf"{prefix}(\d+)", str(row.get("id", "")))
                 number[prefix] = max(number[prefix], int(found.group(1)) if found else 0)
 
-    findings, search_down = [], False
-    for position, claim in enumerate(claims, 1):
+    findings, search_down, position = [], False, 0
+    for claim in every:
         earlier = before.get(claim.id, {})
         if earlier and _key(earlier.get("text")) != _key(claim.text):
             earlier = {}                       # the table was planned again: this id is a different claim now
+        if claim.id not in picked:             # not searched this time: what was found for it before stays
+            if earlier:
+                findings.append(earlier)
+            continue
+        position += 1
         if search_down:                        # the search service stopped answering: keep what there was
             if earlier:
                 findings.append(earlier)
@@ -304,7 +345,7 @@ def search(root: str | Path, sec_id: str, fresh: bool = False, say=lambda text: 
 
     data = {"section": sec_id, "searched": time.strftime("%Y-%m-%d"), "source": "Semantic Scholar", "findings": findings}
     save(root, sec_id, data)
-    return {"data": data, "failed": failed}
+    return {"data": data, "failed": failed, "claims": [c.id for c in claims]}
 
 
 # ------------------------------------------------------------------ the readable report
@@ -420,6 +461,28 @@ def decide(root: str | Path, sec_id: str, ids, decision: str) -> int:
     return len(rows)
 
 
+def accept_all(root: str | Path, sec_id: str) -> dict:
+    """Accepts every paper that has no decision yet and whose label was checked against its abstract.
+
+    Left for you to decide one by one: papers with an unclear label or no abstract, because nothing shows what
+    they say about the finding, and the other interpretations, because each of those becomes a sentence of the paper.
+    """
+    data = load(Path(root), sec_id)
+    done = {"accepted": 0, "unclear": 0, "interpretations": 0}
+    for finding in data["findings"]:
+        for row in finding["papers"]:
+            if row.get("decision"):
+                continue
+            if row["stance"] in CHECKED:
+                row["decision"] = "accepted"
+                done["accepted"] += 1
+            else:
+                done["unclear"] += 1
+        done["interpretations"] += sum(not row.get("decision") for row in finding["alternatives"])
+    save(Path(root), sec_id, data)
+    return done
+
+
 # ------------------------------------------------------------------ accepted suggestions -> library, wiki, claim table
 
 def _wiki_page(key: str, found: dict, uses: list[tuple[dict, dict]], sec_id: str) -> str:
@@ -447,7 +510,7 @@ def apply(root: str | Path, sec_id: str, add_to_library: bool = False) -> dict:
     p = orchestrator.Project(root)
     table = p.load_claims(sec_id)
     if table is None:
-        raise ValueError(f"No claim table for '{sec_id}'. Plan the section first (menu 3, or: paperkit plan {sec_id}).")
+        raise ValueError(f"No claim table for '{sec_id}'. Plan the section first (menu 6, or: paperkit plan {sec_id}).")
     bib_path = root / "refs" / "library.bib"
     bib = zotero.load_bib(bib_path)
     accepted = {}                              # paper id -> record, each paper once
@@ -614,12 +677,19 @@ def _report_apply(done: dict, sec_id: str, out) -> None:
 
 
 def run(root: str | Path, action: str, sec_id: str, ids=(), fresh: bool = False, add_to_library: bool = False,
-        out=print, ask=input) -> int:
-    """search | list | review | accept | reject | apply. Exit code 1 if something failed."""
+        out=print, ask=input, everything: bool = False, to_write: bool = False) -> int:
+    """search | list | review | accept | reject | apply. Exit code 1 if something failed.
+
+    For search, `ids` are claim ids and `to_write` takes the claims from the parts of the starting draft marked
+    [WRITE: ...] or [CHANGE: ...]. For accept, `everything` accepts all papers with a checked label at once.
+    """
     root = Path(root)
     try:
         if action == "search":
-            got = search(root, sec_id, fresh, out)
+            if to_write and ids:
+                out("Use --to-write or claim ids, not both.")
+                return 1
+            got = search(root, sec_id, fresh, out, only="to-write" if to_write else (list(ids) or None))
             found = counts(got["data"])
             out(f"evidence: {found['papers']} paper(s) and {found['alternatives']} other interpretation(s) for "
                 f"{len(got['data']['findings'])} claim(s) -> build/evidence_{sec_id}.md")
@@ -648,9 +718,21 @@ def run(root: str | Path, action: str, sec_id: str, ids=(), fresh: bool = False,
             out(f"{found['accepted']} of {found['papers']} paper(s) and {found['alternatives_accepted']} of "
                 f"{found['alternatives']} interpretation(s) accepted. Details: build/evidence_{sec_id}.md")
             return 0
-        if action in ("accept", "reject"):
+        if action == "accept" and everything:
+            if ids:
+                out("Use --all or suggestion ids, not both.")
+                return 1
+            done = accept_all(root, sec_id)
+            out(f"{done['accepted']} paper(s) accepted: every paper without a decision whose label was checked "
+                "against its abstract.")
+            if done["unclear"] or done["interpretations"]:
+                out(f"Left for you to decide one by one: {done['unclear']} paper(s) with an unclear label or no "
+                    f"abstract, {done['interpretations']} other interpretation(s): paperkit evidence review {sec_id}")
+        elif action in ("accept", "reject"):
             if not ids:
-                out(f"Name the suggestions, for example: paperkit evidence {action} {sec_id} E2 A1")
+                out(f"Name the suggestions, for example: paperkit evidence {action} {sec_id} E2 A1"
+                    + (f". Or accept all papers at once: paperkit evidence accept {sec_id} --all"
+                       if action == "accept" else ""))
                 return 1
             out(f"{decide(root, sec_id, ids, action + 'ed')} suggestion(s) {action}ed.")
         elif action == "review":

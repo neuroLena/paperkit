@@ -65,9 +65,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R18": "R13 requires making the actor the subject of the sentence, while R18 requires omitting the actor when it is unimportant, so a sentence with an unimportant actor cannot satisfy both."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -274,9 +272,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R296": "R12 requires using passive voice when the actor is unknown or unimportant, while R296 says to avoid passive voice when it hinders understanding, and a passive about an unknown actor can hinder unde..."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -414,9 +410,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R3": "R13 requires making the actor the subject of the sentence, while R18 requires omitting the actor when it is unimportant, so a sentence with an unimportant actor cannot satisfy both."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -2225,8 +2219,8 @@
     "study_designs": [
       "all"
     ],
-    "priority": "recommended",
-    "severity": "warning",
+    "priority": "required",
+    "severity": "blocking",
     "validation_method": "ai",
     "source_file": ".writing_guides/general/5 Putting results in context.pdf",
     "source_page": 1,
@@ -2234,9 +2228,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R108": "R234 asks for a paragraph summarizing the important findings, but R114 says to describe only results that do not appear earlier in the paper."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -2512,9 +2504,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R96": "R234 asks for a paragraph summarizing the important findings, but R114 says to describe only results that do not appear earlier in the paper."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -4201,9 +4191,9 @@
     "source_quote": "In this case, revise the plan— there’s no reason to stick to it if it doesn’t help you write. Making your writing logical and clear is more important than following a set of steps.",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R545",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R182",
@@ -4879,7 +4869,9 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R429": "R429 says to let the reader draw conclusions from facts without pushing the topic, while R531 requires arguments that logically lead the reader to the goal."
+    },
     "approved": true
   },
   {
@@ -4972,7 +4964,9 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R518": "R214 requires every paragraph to end with a concluding sentence, while R518 says to omit the closing conclusion when it would duplicate the first sentence."
+    },
     "approved": true
   },
   {
@@ -5201,9 +5195,9 @@
     "source_quote": "Rule 6: Communicate why the paper matters in the introduction The introduction highlights the gap that exists in current knowledge or methods and why it is important.",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R67",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R225",
@@ -5293,9 +5287,9 @@
     "source_quote": "Deliver the results as a sequence of statements, supported by figures, that connect logically to support the central contribution",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R210",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R229",
@@ -5477,9 +5471,9 @@
     "source_quote": "Because the story has an overall arc, each paragraph should have a defined role in advancing this story.",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R534",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R237",
@@ -5822,9 +5816,9 @@
     "source_quote": "9. Поставьте заголовок",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R573",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R252",
@@ -5891,9 +5885,9 @@
     "source_quote": "Горячая вода отключена с 1 по 13 мая.",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R340",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R255",
@@ -6148,9 +6142,7 @@
       "самый"
     ],
     "duplicate_of": "",
-    "conflicts": {
-      "R329": "R328 says to use credible stories and details instead of evaluations, while R329 says to combine facts with evaluations when they help, so a text cannot both avoid and include evaluative statements..."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -6172,9 +6164,9 @@
     "source_quote": "Хочется рассказать одну историю, а факты говорят об обратном",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R261",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R267",
@@ -6863,9 +6855,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R12": "R12 requires using passive voice when the actor is unknown or unimportant, while R296 says to avoid passive voice when it hinders understanding, and a passive about an unknown actor can hinder unde..."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -6970,7 +6960,8 @@
     "instruction": "Do not emphasize that a statement is your opinion unless contrasting it with someone else's.",
     "rationale": "",
     "sections": [
-      "discussion"
+      "discussion",
+      "introduction"
     ],
     "study_designs": [
       "all"
@@ -7317,9 +7308,9 @@
     "source_quote": "Отказаться от оценок",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R293",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R316",
@@ -7380,12 +7371,18 @@
     ],
     "priority": "recommended",
     "severity": "warning",
-    "validation_method": "ai",
+    "validation_method": "python",
     "source_file": ".writing_guides/general/pishi sokrashai.pdf",
     "source_page": 55,
     "source_quote": "Относитесь подозрительно к любому прилагательному. Если оно несет необъективную оценку - насторожитесь.",
     "group": "general",
-    "avoid_terms": [],
+    "avoid_terms": [
+      "авторитетный",
+      "активный",
+      "актуальный",
+      "астрономический",
+      "аутентичный"
+    ],
     "duplicate_of": "",
     "conflicts": {},
     "approved": true
@@ -7530,9 +7527,9 @@
       "астрономический",
       "аутентичный"
     ],
-    "duplicate_of": "",
+    "duplicate_of": "R318",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R325",
@@ -7653,9 +7650,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R265": "R328 says to use credible stories and details instead of evaluations, while R329 says to combine facts with evaluations when they help, so a text cannot both avoid and include evaluative statements..."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -7835,9 +7830,9 @@
     "source_quote": "Штамп обозначает одно слово, но выражается несколькими:",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R340",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R337",
@@ -7905,9 +7900,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R522": "R339 forbids starting with introductory preludes, while R522 recommends starting with a story, which is a prelude before the essence."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -7923,12 +7916,23 @@
     ],
     "priority": "required",
     "severity": "blocking",
-    "validation_method": "ai",
+    "validation_method": "python",
     "source_file": ".writing_guides/general/pishi sokrashai.pdf",
     "source_page": 74,
     "source_quote": "Эта задача решается без красивых фраз и штампов.",
     "group": "general",
-    "avoid_terms": [],
+    "avoid_terms": [
+      "а именно",
+      "а также",
+      "безоговорочно",
+      "ввиду",
+      "в надлежащем порядке",
+      "в соответствии с",
+      "в целях",
+      "в связи",
+      "в силу",
+      "во избежание"
+    ],
     "duplicate_of": "",
     "conflicts": {},
     "approved": true
@@ -7998,9 +8002,9 @@
     "source_quote": "Бытовые штампы безобидны во всем, кроме длины. Чаще всего эти многословные конструкции ужимаются до одного слова",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R340",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R344",
@@ -8355,9 +8359,9 @@
       "в силу",
       "во избежание"
     ],
-    "duplicate_of": "",
+    "duplicate_of": "R340",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R359",
@@ -8812,9 +8816,9 @@
     "source_quote": "Правильно использовать термины и перегружать текст заумью - не одно и то же",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R376",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R378",
@@ -8858,9 +8862,9 @@
     "source_quote": "Важные нюансы объясняйте подробно",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R378",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R380",
@@ -8881,9 +8885,9 @@
     "source_quote": "Не надейтесь, что одно метко поставленное слово решит вашу задачу. Если это слово окажется не до конца понятным, читатель не поймет весь текст.",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R378",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R381",
@@ -9331,9 +9335,9 @@
     "source_quote": "А вот говорить честно, прямо и уважительно - единицы. Присоединяйтесь к ним.",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R446",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R400",
@@ -9561,9 +9565,9 @@
     "source_quote": "Неопределенные - слова, которые вместо точной информации дают неточную, поэтому их невозможно представить",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R617",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R410",
@@ -9613,7 +9617,9 @@
       "не менее"
     ],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R413": "R411 requires replacing approximations with rounded exact numbers, while R413 says not to give a precise number when the reader does not need exact calculations."
+    },
     "approved": true
   },
   {
@@ -9660,7 +9666,7 @@
     "avoid_terms": [],
     "duplicate_of": "",
     "conflicts": {
-      "R416": "R416 requires always stating the exact price, while R413 advises against giving the most precise figure when exact calculations are not needed."
+      "R411": "R411 requires replacing approximations with rounded exact numbers, while R413 says not to give a precise number when the reader does not need exact calculations."
     },
     "approved": true
   },
@@ -9733,9 +9739,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R413": "R416 requires always stating the exact price, while R413 advises against giving the most precise figure when exact calculations are not needed."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -9972,9 +9976,9 @@
     "source_quote": "Даже если сослаться не на кого, есть ваше личное ощущение, с которым нельзя поспорить. Поэтому не стыдно признаваться, что вы исходите из субъективного мнения",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R301",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R427",
@@ -10047,7 +10051,9 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R210": "R429 says to let the reader draw conclusions from facts without pushing the topic, while R531 requires arguments that logically lead the reader to the goal."
+    },
     "approved": true
   },
   {
@@ -10141,9 +10147,9 @@
     "source_quote": "они не знают, как написать лучше. Но вы не ведитесь. Размытые формулировки здесь не помогут.",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R617",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R434",
@@ -10234,9 +10240,9 @@
     "source_quote": "Хороший редактор тут же хочет спросить, чем доказать квалификацию.",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R350",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R438",
@@ -10395,9 +10401,9 @@
     "source_quote": "А тот, кто умничает и сыплет терминами, часто знает предмет поверхностно.",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R376",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R445",
@@ -10809,9 +10815,9 @@
     "source_quote": "Автор должен предугадать, что знают его читатели.",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R458",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R463",
@@ -11439,9 +11445,9 @@
     "source_quote": "если при чтении вслух вам не хватило воздуха, значит, предложение слишком длинное - тогда разделяйте, сокращайте и переформулируйте",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R555",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R489",
@@ -11673,9 +11679,9 @@
     "source_quote": "Если звучит заумно - упрощайте",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R489",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R499",
@@ -12134,7 +12140,9 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R214": "R214 requires every paragraph to end with a concluding sentence, while R518 says to omit the closing conclusion when it would duplicate the first sentence."
+    },
     "approved": true
   },
   {
@@ -12226,9 +12234,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R339": "R339 forbids starting with introductory preludes, while R522 recommends starting with a story, which is a prelude before the essence."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -12434,9 +12440,9 @@
     "source_quote": "Чтобы читатель понял нашу мысль из пункта «Б», ее нужно как-то доказать - привести аргументы. Каждый аргумент должен логически подводить читателя к цели",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R210",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R532",
@@ -12457,9 +12463,9 @@
     "source_quote": "Это было отступление от темы. Оно нас немного сбило с пути",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R520",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R533",
@@ -12551,9 +12557,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R538": "A goal that improves the reader's life depends on the reader's reactions, which R538 says to avoid when setting a goal."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -12599,9 +12603,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R536": "A goal that improves the reader's life depends on the reader's reactions, which R538 says to avoid when setting a goal."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -13176,9 +13178,9 @@
     "source_quote": "Когда мы выбрали цель и придумали модули, стало ясно, какие части статьи нам нужны, а какие - нет.",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R577",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R564",
@@ -13224,7 +13226,9 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R569": "R565 requires every article to have an introduction, while R569 says many articles can do without one."
+    },
     "approved": true
   },
   {
@@ -13317,7 +13321,7 @@
     "avoid_terms": [],
     "duplicate_of": "",
     "conflicts": {
-      "R593": "R569 says many articles can do without an introduction, while R593 requires beginning the article with an introduction."
+      "R565": "R565 requires every article to have an introduction, while R569 says many articles can do without one."
     },
     "approved": true
   },
@@ -13874,9 +13878,7 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {
-      "R569": "R569 says many articles can do without an introduction, while R593 requires beginning the article with an introduction."
-    },
+    "conflicts": {},
     "approved": true
   },
   {
@@ -13991,7 +13993,9 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R616": "R598 demands writing in detail and keeping even obvious everyday details, while R616 requires removing optional information from the text."
+    },
     "approved": true
   },
   {
@@ -14059,9 +14063,9 @@
     "source_quote": "Первое решение этой проблемы - объяснить каждый термин по цепочке, отталкиваясь от того, что читатель уже знает",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R602",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R602",
@@ -14405,7 +14409,9 @@
     "group": "general",
     "avoid_terms": [],
     "duplicate_of": "",
-    "conflicts": {},
+    "conflicts": {
+      "R598": "R598 demands writing in detail and keeping even obvious everyday details, while R616 requires removing optional information from the text."
+    },
     "approved": true
   },
   {
@@ -15072,9 +15078,9 @@
     "source_quote": "Иллюстрации сильнее текста, поэтому не пренебрегайте ими.",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R599",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R646",
@@ -15795,9 +15801,9 @@
     "source_quote": "К сожалению, мы не сможем помочь, если торт нужен сегодня.",
     "group": "general",
     "avoid_terms": [],
-    "duplicate_of": "",
+    "duplicate_of": "R664",
     "conflicts": {},
-    "approved": true
+    "approved": false
   },
   {
     "id": "R677",
@@ -16190,5 +16196,304 @@
     "duplicate_of": "",
     "conflicts": {},
     "approved": true
+  },
+  {
+    "id": "R694",
+    "category": "structure",
+    "instruction": "Open the Discussion with a short statement of the principal findings and do not repeat the Introduction.",
+    "rationale": "",
+    "sections": [
+      "discussion"
+    ],
+    "study_designs": [
+      "all"
+    ],
+    "priority": "required",
+    "severity": "blocking",
+    "validation_method": "ai",
+    "source_file": ".writing_guides/general/discussion_rules.md",
+    "source_page": 1,
+    "source_quote": "The Discussion must open with a short statement of the principal findings and must not repeat the Introduction.",
+    "group": "general",
+    "avoid_terms": [],
+    "duplicate_of": "R96",
+    "conflicts": {},
+    "approved": false
+  },
+  {
+    "id": "R695",
+    "category": "structure",
+    "instruction": "Address the study aims in the same order as stated in the Introduction.",
+    "rationale": "",
+    "sections": [
+      "discussion"
+    ],
+    "study_designs": [
+      "all"
+    ],
+    "priority": "recommended",
+    "severity": "warning",
+    "validation_method": "ai",
+    "source_file": ".writing_guides/general/discussion_rules.md",
+    "source_page": 1,
+    "source_quote": "The Discussion should address the aims of the study in the same order as they are stated in the Introduction.",
+    "group": "general",
+    "avoid_terms": [],
+    "duplicate_of": "",
+    "conflicts": {},
+    "approved": false
+  },
+  {
+    "id": "R696",
+    "category": "reporting",
+    "instruction": "Do not present a result in the Discussion that is not reported in the Results section.",
+    "rationale": "",
+    "sections": [
+      "discussion"
+    ],
+    "study_designs": [
+      "all"
+    ],
+    "priority": "required",
+    "severity": "blocking",
+    "validation_method": "ai",
+    "source_file": ".writing_guides/general/discussion_rules.md",
+    "source_page": 1,
+    "source_quote": "The Discussion must not present a result that is not reported in the Results section.",
+    "group": "general",
+    "avoid_terms": [],
+    "duplicate_of": "",
+    "conflicts": {},
+    "approved": false
+  },
+  {
+    "id": "R697",
+    "category": "reporting",
+    "instruction": "Do not restate the Results in detail; give only the numbers needed to support a point.",
+    "rationale": "",
+    "sections": [
+      "discussion"
+    ],
+    "study_designs": [
+      "all"
+    ],
+    "priority": "recommended",
+    "severity": "warning",
+    "validation_method": "ai",
+    "source_file": ".writing_guides/general/discussion_rules.md",
+    "source_page": 1,
+    "source_quote": "The Discussion should not restate the Results in detail, and should give only the numbers needed to support a point.",
+    "group": "general",
+    "avoid_terms": [],
+    "duplicate_of": "",
+    "conflicts": {},
+    "approved": false
+  },
+  {
+    "id": "R698",
+    "category": "argumentation",
+    "instruction": "Compare each main finding with earlier studies, noting agreements and differences.",
+    "rationale": "",
+    "sections": [
+      "discussion"
+    ],
+    "study_designs": [
+      "all"
+    ],
+    "priority": "recommended",
+    "severity": "warning",
+    "validation_method": "ai",
+    "source_file": ".writing_guides/general/discussion_rules.md",
+    "source_page": 1,
+    "source_quote": "The Discussion should compare each main finding with earlier studies and say where the findings agree and where they differ.",
+    "group": "general",
+    "avoid_terms": [],
+    "duplicate_of": "",
+    "conflicts": {},
+    "approved": false
+  },
+  {
+    "id": "R699",
+    "category": "argumentation",
+    "instruction": "Offer possible reasons when a finding differs from earlier studies.",
+    "rationale": "",
+    "sections": [
+      "discussion"
+    ],
+    "study_designs": [
+      "all"
+    ],
+    "priority": "recommended",
+    "severity": "warning",
+    "validation_method": "ai",
+    "source_file": ".writing_guides/general/discussion_rules.md",
+    "source_page": 1,
+    "source_quote": "When a finding differs from earlier studies, the Discussion should offer possible reasons for the difference.",
+    "group": "general",
+    "avoid_terms": [],
+    "duplicate_of": "",
+    "conflicts": {},
+    "approved": false
+  },
+  {
+    "id": "R700",
+    "category": "scientific_reasoning",
+    "instruction": "Consider alternative explanations for each main finding before settling on an interpretation.",
+    "rationale": "",
+    "sections": [
+      "discussion"
+    ],
+    "study_designs": [
+      "all"
+    ],
+    "priority": "recommended",
+    "severity": "warning",
+    "validation_method": "ai",
+    "source_file": ".writing_guides/general/discussion_rules.md",
+    "source_page": 1,
+    "source_quote": "The Discussion should consider alternative explanations for each main finding before settling on an interpretation.",
+    "group": "general",
+    "avoid_terms": [],
+    "duplicate_of": "",
+    "conflicts": {},
+    "approved": false
+  },
+  {
+    "id": "R701",
+    "category": "scientific_reasoning",
+    "instruction": "Make clear which statements are findings and which are interpretation or speculation.",
+    "rationale": "",
+    "sections": [
+      "discussion"
+    ],
+    "study_designs": [
+      "all"
+    ],
+    "priority": "required",
+    "severity": "blocking",
+    "validation_method": "ai",
+    "source_file": ".writing_guides/general/discussion_rules.md",
+    "source_page": 1,
+    "source_quote": "The Discussion must make clear which statements are findings of the study and which are interpretation or speculation.",
+    "group": "general",
+    "avoid_terms": [],
+    "duplicate_of": "",
+    "conflicts": {},
+    "approved": false
+  },
+  {
+    "id": "R702",
+    "category": "scientific_reasoning",
+    "instruction": "Do not draw a conclusion stronger than the study design and results allow.",
+    "rationale": "",
+    "sections": [
+      "discussion"
+    ],
+    "study_designs": [
+      "all"
+    ],
+    "priority": "required",
+    "severity": "blocking",
+    "validation_method": "ai",
+    "source_file": ".writing_guides/general/discussion_rules.md",
+    "source_page": 1,
+    "source_quote": "The Discussion must not draw a conclusion that is stronger than the study design and the results allow.",
+    "group": "general",
+    "avoid_terms": [],
+    "duplicate_of": "",
+    "conflicts": {},
+    "approved": false
+  },
+  {
+    "id": "R703",
+    "category": "reporting",
+    "instruction": "State the study limitations and say how each may have affected the results.",
+    "rationale": "",
+    "sections": [
+      "discussion"
+    ],
+    "study_designs": [
+      "all"
+    ],
+    "priority": "required",
+    "severity": "blocking",
+    "validation_method": "ai",
+    "source_file": ".writing_guides/general/discussion_rules.md",
+    "source_page": 1,
+    "source_quote": "The Discussion must state the limitations of the study and should say how each limitation may have affected the results.",
+    "group": "general",
+    "avoid_terms": [],
+    "duplicate_of": "",
+    "conflicts": {},
+    "approved": false
+  },
+  {
+    "id": "R704",
+    "category": "argumentation",
+    "instruction": "Name the specific open question when calling for further research.",
+    "rationale": "",
+    "sections": [
+      "discussion"
+    ],
+    "study_designs": [
+      "all"
+    ],
+    "priority": "recommended",
+    "severity": "warning",
+    "validation_method": "ai",
+    "source_file": ".writing_guides/general/discussion_rules.md",
+    "source_page": 1,
+    "source_quote": "When the Discussion calls for further research, it should name the specific question that remains open.",
+    "group": "general",
+    "avoid_terms": [],
+    "duplicate_of": "",
+    "conflicts": {},
+    "approved": false
+  },
+  {
+    "id": "R705",
+    "category": "structure",
+    "instruction": "End with a conclusion that follows directly from the results and adds no new information.",
+    "rationale": "",
+    "sections": [
+      "discussion"
+    ],
+    "study_designs": [
+      "all"
+    ],
+    "priority": "recommended",
+    "severity": "warning",
+    "validation_method": "ai",
+    "source_file": ".writing_guides/general/discussion_rules.md",
+    "source_page": 1,
+    "source_quote": "The Discussion should end with a conclusion that follows directly from the results and adds no new information.",
+    "group": "general",
+    "avoid_terms": [],
+    "duplicate_of": "",
+    "conflicts": {},
+    "approved": false
+  },
+  {
+    "id": "R706",
+    "category": "structure",
+    "instruction": "Make each paragraph one point, beginning with the sentence that states that point.",
+    "rationale": "",
+    "sections": [
+      "discussion"
+    ],
+    "study_designs": [
+      "all"
+    ],
+    "priority": "recommended",
+    "severity": "warning",
+    "validation_method": "ai",
+    "source_file": ".writing_guides/general/discussion_rules.md",
+    "source_page": 1,
+    "source_quote": "Each paragraph of the Discussion should make one point and should begin with the sentence that states that point.",
+    "group": "general",
+    "avoid_terms": [],
+    "duplicate_of": "",
+    "conflicts": {},
+    "approved": false
   }
 ]

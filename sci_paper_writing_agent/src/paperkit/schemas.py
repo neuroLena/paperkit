@@ -39,6 +39,8 @@ class Claim(BaseModel):
     cite_keys: list[str] = Field(default_factory=list, description="Citation keys from the library")
     assumptions: list[str] = Field(default_factory=list, description="What this claim depends on")
     origin: str = Field(default="", description="Leave empty. Code fills it in for claims that the evidence search added.")
+    draft_mark: str = Field(default="", description="KEEP, CHANGE or WRITE: the mark of the part of <starting_draft> this "
+                            "claim comes from. Empty for unmarked text and when there is no starting draft.")
 
 
 class ClaimList(BaseModel):

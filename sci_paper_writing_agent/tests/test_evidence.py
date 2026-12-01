@@ -366,8 +366,8 @@ def test_keys_and_entries_for_new_references(project):
 def test_menu_entry_searches_reviews_and_carries_over(project, monkeypatch):
     monkeypatch.setattr(scholar, "search", fake_search([]))
     agents.LLM = model()
-    assert "e" in wizard.MENU and set(wizard.MENU) == set(wizard.ACTIONS) | {"q"}
-    feed, printed = iter(["x", "y"]), []                                       # search, and yes to the API call
+    assert wizard.ACTIONS["7"] is wizard.act_evidence and set(wizard.MENU) == set(wizard.ACTIONS) | {"q"}
+    feed, printed = iter(["x", "", "y"]), []                 # search, Enter for all claims, and yes to the API call
     ui = wizard.UI(ask=lambda prompt="": next(feed), out=lambda text="": printed.append(str(text)), color=False)
     wizard.act_evidence(ui, project)
     assert any("8 paper(s) and 2 other interpretation(s) for 2 claim(s)" in row for row in printed)
@@ -382,3 +382,109 @@ def test_menu_entry_searches_reviews_and_carries_over(project, monkeypatch):
     shown = []
     wizard.show_claims(wizard.UI(out=shown.append, color=False), table)
     assert any("added by the evidence search" in row for row in shown)
+
+
+def note_mark(root, claim_id, mark):
+    """What the planner does when it builds the table: it notes which mark of the starting draft a claim comes from."""
+    p = orchestrator.Project(root)
+    table = p.load_claims("discussion")
+    next(c for c in table.claims if c.id == claim_id).draft_mark = mark
+    p.save_claims(table)
+
+
+def test_a_search_can_cover_named_claims_or_only_the_parts_to_write_and_keeps_the_rest(project, monkeypatch, capsys):
+    queries = []
+    searched(project, monkeypatch, queries)                                   # everything: C1 and C2
+    evidence.decide(project, "discussion", ["E1"], "accepted")
+    full = stored(project)
+    assert [f["claim_id"] for f in full["findings"]] == ["C1", "C2"]
+
+    queries.clear()
+    said = []
+    got = evidence.search(project, "discussion", say=said.append, only=["c2"])    # one claim, named
+    assert got["claims"] == ["C2"] and "evidence: 1 of 2 claim(s) are searched: C2" in said
+    assert len(queries) == 3 and "sleep duration memory adolescents" not in queries    # C1 was not searched again
+    after = stored(project)
+    assert [f["claim_id"] for f in after["findings"]] == ["C1", "C2"]
+    assert after["findings"][0] == full["findings"][0]                        # C1 as it was, your decision included
+
+    with pytest.raises(ValueError, match="No such claim to search for: C3, C9"):
+        evidence.search(project, "discussion", only=["C9", "C3"])              # C3 is ASSUMED: not searchable
+    with pytest.raises(ValueError, match="plan the section again"):
+        evidence.search(project, "discussion", only="to-write")                # the table notes no mark yet
+    root = ["--root", str(project), "evidence"]
+    assert main(root + ["search", "discussion", "--to-write"]) == 1
+    assert "is noted as coming from a [WRITE: ...] or [CHANGE: ...] part" in capsys.readouterr().out
+    assert stored(project) == after                                           # a refused search changes nothing
+
+    note_mark(project, "C2", "WRITE")
+    queries.clear()
+    assert main(root + ["search", "discussion", "--to-write"]) == 0
+    assert "1 of 2 claim(s) are searched: C2" in capsys.readouterr().out
+    assert main(root + ["search", "discussion", "C1"]) == 0
+    assert "1 of 2 claim(s) are searched: C1" in capsys.readouterr().out
+    assert main(root + ["search", "discussion", "C1", "--to-write"]) == 1
+    assert "Use --to-write or claim ids, not both." in capsys.readouterr().out
+    assert [f["claim_id"] for f in stored(project)["findings"]] == ["C1", "C2"]
+    assert stored(project)["findings"][0]["papers"][0]["decision"] == "accepted"      # E1 is still accepted
+
+
+def test_all_checked_papers_can_be_accepted_at_once(project, monkeypatch, capsys):
+    searched(project, monkeypatch)
+    evidence.decide(project, "discussion", ["E2"], "rejected")
+    root = ["--root", str(project), "evidence"]
+    assert main(root + ["accept", "discussion"]) == 1
+    assert "Or accept all papers at once: paperkit evidence accept discussion --all" in capsys.readouterr().out
+    assert main(root + ["accept", "discussion", "E1", "--all"]) == 1
+    assert "Use --all or suggestion ids, not both." in capsys.readouterr().out
+
+    assert main(root + ["accept", "discussion", "--all", "--add-to-library"]) == 0
+    out = capsys.readouterr().out
+    assert "3 paper(s) accepted: every paper without a decision whose label was checked against its abstract." in out
+    assert "Left for you to decide one by one: 4 paper(s) with an unclear label or no abstract, 2 other interpretation(s)" in out
+    assert "New claims in the claim table:" in out
+    findings = stored(project)["findings"]
+    for row in (r for f in findings for r in f["papers"]):
+        if row["id"] == "E2":
+            assert row["decision"] == "rejected"                              # your own decision stays
+        elif row["stance"] in ("supports", "contradicts", "mixed"):
+            assert row["decision"] == "accepted"
+        else:
+            assert row["stance"] in ("unclear", "not screened") and row["decision"] == ""
+    assert all(a["decision"] == "" for f in findings for a in f["alternatives"])      # interpretations are never bulk-accepted
+    table = orchestrator.Project(project).load_claims("discussion")
+    assert table.approved is False and not blocking(check_claims(table, FACTS, set(zotero.load_bib(project / "refs" / "library.bib"))))
+
+    assert main(root + ["accept", "discussion", "--all"]) == 0                # a second time adds nothing
+    assert "0 paper(s) accepted" in capsys.readouterr().out
+    assert len(orchestrator.Project(project).load_claims("discussion").claims) == len(table.claims)
+
+
+def test_menu_offers_the_parts_to_write_and_accepting_all_papers(project, monkeypatch):
+    monkeypatch.setattr(scholar, "search", fake_search([]))
+    agents.LLM = model()
+    note_mark(project, "C2", "CHANGE")
+    answers, printed = [], []
+    ui = wizard.UI(ask=lambda prompt="": answers.pop(0), out=lambda text="": printed.append(str(text)), color=False)
+
+    answers[:] = ["x", "", "y"]                    # search; Enter takes the default, now the marked part; yes to the API call
+    wizard.act_evidence(ui, project)
+    assert "  [w] only the parts of your draft marked [WRITE] or [CHANGE]: 1 claim(s), C2" in printed
+    assert "evidence: 1 of 2 claim(s) are searched: C2" in printed and not answers
+
+    answers[:] = ["x", "c", "c1", "y"]             # claims you name
+    wizard.act_evidence(ui, project)
+    assert "evidence: 1 of 2 claim(s) are searched: C1" in printed and not answers
+
+    answers[:] = ["x", "b"]                        # back: no API question, nothing is searched
+    before = stored(project)
+    wizard.act_evidence(ui, project)
+    assert stored(project) == before and not answers
+
+    answers[:] = ["y"]                             # accept all papers at once
+    printed.clear()
+    wizard.act_evidence(ui, project)
+    assert any("4 paper(s) accepted" in row for row in printed)
+    shown = []
+    wizard.show_claims(wizard.UI(out=shown.append, color=False), orchestrator.Project(project).load_claims("discussion"))
+    assert any("from your draft: [CHANGE]" in row for row in shown)

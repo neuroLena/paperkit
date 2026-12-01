@@ -2,6 +2,7 @@
 
 Section statuses:
 NEW -> AWAITING_APPROVAL (or CLAIMS_INVALID) -> APPROVED -> DONE (or ESCALATED)
+FORCED: a person accepted a draft that did not pass (see force at the end of this file).
 """
 from __future__ import annotations
 
@@ -78,6 +79,20 @@ class Project:
                            facts=self.facts, bib_keys=set(self.bib), rules=self.rules(sec_id))
 
 
+MARKS = ("KEEP", "CHANGE", "WRITE")       # the marks of inputs/<section>_draft.md
+
+
+def draft_marks(starting_draft: str) -> set[str]:
+    """Which of the three marks the starting draft really uses."""
+    return {mark for mark in MARKS if f"[{mark}" in starting_draft}
+
+
+def _mark(value: str, present: set[str]) -> str:
+    """A claim's draft_mark as code accepts it: one of the three marks, and only if the starting draft has that mark."""
+    mark = str(value).strip().strip("[]").split(":")[0].strip().upper()
+    return mark if mark in present else ""
+
+
 def _quiet(text: str = "") -> None:
     """The default `say`: nothing is reported."""
 
@@ -112,7 +127,9 @@ def plan(p: Project, sec_id: str, say=_quiet) -> tuple[ClaimTable, list[Issue]]:
             methods=p.inp("methods"), results=p.inp("results"), introduction=p.inp("introduction"), fact_reg=p.facts,
             starting_draft=p.draft(sec_id),
             library=zotero.library_listing(p.bib), wiki_index=wiki.index(p.root / "wiki"), issues=issues)
-        claims = [c.model_copy(update={"origin": ""}) for c in claims]     # only code marks where a claim came from
+        present = draft_marks(p.draft(sec_id))
+        claims = [c.model_copy(update={"origin": "", "draft_mark": _mark(c.draft_mark, present)})
+                  for c in claims]                                         # only code marks where a claim came from
         table = ClaimTable(section_id=sec_id, approved=False, claims=claims)
         issues = blocking(check_claims(table, p.facts, set(p.bib)))
         say(f"  planner  done in {time.monotonic() - started:.0f} s: {len(claims)} claims")
@@ -204,11 +221,10 @@ def run_section(p: Project, sec_id: str, say=_quiet) -> str:
     if final.exists():                      # the finished draft of an earlier run is not the result of this one
         final.replace(drafts / f"{sec_id}.previous.md")
         say(f"  The finished draft of an earlier run was moved to drafts/{sec_id}.previous.md")
-
     _dump(reviews / f"{sec_id}.open.json", _rows(issues))   # hand over to a person; never accept silently
     say(f"{sec_id}: {len(issues)} problem(s) left after {rounds} rounds -> state/reviews/{sec_id}.open.json")
     if any(i.message.startswith("Too long") for i in issues):
-        say("  The draft is over its word limit: the build (menu 7, or `paperkit build`) writes where to "
+        say("  The draft is over its word limit: the build (menu 10, or `paperkit build`) writes where to "
             "shorten it into build/report.md")
     return p.set_status(sec_id, "ESCALATED")
 
@@ -230,6 +246,7 @@ def validate(p: Project, sec_id: str, path: Path | None = None) -> list[Issue]:
     if path is None or not Path(path).exists():
         return [Issue(gate="structure", message=f"No draft for '{sec_id}'")]
     return check_claims(table, p.facts, set(p.bib)) + run_gates(Path(path).read_text(encoding="utf-8"), p.ctx(sec_id, table))
+
 
 def _reviewer_left(p: Project, sec_id: str) -> list[dict]:
     """The blocking problems the reviewer left open when it last read this section. The gates cannot recheck them."""
@@ -257,7 +274,12 @@ def forced(p: Project) -> dict[str, list[Issue]]:
 
 
 def force(p: Project, sec_id: str, path: Path | None = None) -> tuple[Path | None, list[Issue]]:
-    """A person accepts a draft that did not pass: it becomes drafts/<section>.md and the status becomes FORCED."""
+    """A person accepts a draft that did not pass: it becomes drafts/<section>.md and the status becomes FORCED.
+
+    The draft is the given file, else the finished draft, else the draft of the latest round.
+    Returns the accepted file and the problems still open in it. Nothing is hidden: the report lists
+    those problems at every build. A section that is DONE with no open problem is left as it is.
+    """
     p.spec.section(sec_id)                               # an unknown section is an error, as everywhere else
     final = p.root / "drafts" / f"{sec_id}.md"
     path = Path(path) if path else build.latest_draft(p.root, sec_id)

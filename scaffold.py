@@ -2,10 +2,10 @@
 """Creates the paperkit scaffold: the folder structure and the minimal content of every file.
 
     python scaffold.py my-paper          # create the project in the folder my-paper
-    python scaffold.py my-paper --update-code   # refresh src/, tests/, README.md and docs/ in an existing project
+    python scaffold.py my-paper --update-code   # refresh src/, tests/, docs/ and the README of an existing project
 
 The folder that holds this script is the one git repository. Next to the project, in that folder,
-the scaffold also creates .env (all keys, mode 600), .env.example and .gitignore. They are never
+the scaffold also creates README.md, .env (all keys, mode 600), .env.example and .gitignore. They are never
 created inside the project, and the project has no .git folder of its own.
 
 Needs only Python 3.10+. Existing files are never overwritten, with one exception:
@@ -30,6 +30,7 @@ FILES: dict[str, str] = {}
 # README.md
 # ----------------------------------------------------------------------------
 FILES['README.md'] = r'''
+<!-- Written by scaffold.py. UPDATE_CODE=1 bash setup.sh rewrites this file, so change the text in scaffold.py. -->
 # paperkit
 
 Writes the sections of a scientific paper from finished results, with AI agents.
@@ -39,7 +40,9 @@ Three things hold throughout: the model proposes, code checks, and you approve.
 
 ## Before you start
 
-Setup is done from the folder above this one. See `start_here.txt` there: run `bash setup.sh` first, then put your key in `.env`.
+This file is in the `paperkit` folder, next to `setup.sh`. Setup is described in `start_here.txt` in the same folder: run `bash setup.sh` first, then put your key in `.env`.
+
+The paper is in the project folder: `sci_paper_writing_agent/`, unless you gave `setup.sh` another name. Every file path below is inside that folder unless it says otherwise.
 
 Every command below needs the environment to be active:
 
@@ -49,29 +52,30 @@ source .venv/bin/activate
 paperkit start
 ```
 
-`paperkit start` shows the checklist of inputs and then a menu. Every step below is also in that menu; its key is given in brackets.
-`paperkit` works from the `paperkit` folder and from this project folder.
+`paperkit start` shows the checklist of inputs and then a menu. The menu lists the steps below in the same order and under the same numbers: step 6 is menu 6. Two more entries can be used at any time: `v` validates the current draft and `s` shows the section statuses.
+`paperkit` works from this folder and from the project folder.
 
 ## The order of work
 
 "Required" means the paper cannot be written without the step. "Optional" steps improve the result and can be left out.
 
-| # | Step | Command | Menu | Needed | Calls the model |
-|---|---|---|---|---|---|
-| 1 | Fill in the inputs | edit the files, or `paperkit start` | [1] | Required | no |
-| 2 | Test the connection | `paperkit ping` | [9] | Recommended | a small test |
-| 3 | Dry run on a stand-in model | `paperkit dry-run` | [2] | Optional | no |
-| 4 | Draft facts and key messages from the Results | `paperkit extract facts`, `paperkit extract key-messages` | [f] [k] | Optional | yes |
-| 5 | Writing rules from guides | `paperkit rules extract`, then `check`, then `approve` | [r] | Optional | yes |
-| 6 | Plan the claim table | `paperkit plan discussion` | [3] | Required | yes |
-| 7 | Search the literature | `paperkit evidence search discussion`, then `review`, then `apply` | [e] | Optional | yes |
-| 8 | Read and approve the claim table | `paperkit approve discussion` | [4] | Required | no |
-| 9 | Write: writer, gates, reviewer | `paperkit run discussion` | [5] | Required | yes |
-| 10 | Build the paper and the report | `paperkit build` | [7] | Required | no |
+| # | Step | Command | Needed | Calls the model |
+|---|---|---|---|---|
+| 1 | Fill in the inputs | edit the files, or `paperkit start` | Required | no |
+| 2 | Choose the model and test the connection | `paperkit ping` | Recommended | a small test |
+| 3 | Dry run on a stand-in model | `paperkit dry-run` | Optional | no |
+| 4 | Draft facts and key messages from the Results | `paperkit extract facts`, `paperkit extract key-messages` | Optional | yes |
+| 5 | Writing rules from guides | `paperkit rules extract`, then `check`, then `approve` | Optional | yes |
+| 6 | Plan the claim table | `paperkit plan discussion` | Required | yes |
+| 7 | Search the literature | `paperkit evidence search discussion`, then `review`, then `apply` | Optional | yes |
+| 8 | Read and approve the claim table | `paperkit approve discussion` | Required | no |
+| 9 | Write: writer, gates, reviewer | `paperkit run discussion` | Required | yes |
+| 10 | Build the paper and the report | `paperkit build` | Required | no |
 
 The shortest path is 1, 6, 8, 9, 10. Steps 6 to 9 are done once for each section in `paper.yaml`.
 
-At any time: `paperkit status` [8] shows where each section stands, `paperkit check` prints the input checklist, and `paperkit validate discussion` [6] runs the checks on the current draft without calling a model.
+At any time: `paperkit status` (menu `s`) shows where each section stands, `paperkit check` prints the input checklist, and `paperkit validate discussion` (menu `v`) runs the checks on the current draft without calling a model.
+Menu `v` and step 10 can also go on although something did not pass: see "Forcing" after step 10.
 
 ### 1. Fill in the inputs (required)
 
@@ -109,6 +113,7 @@ paperkit rules approve      # asks about each rule; or: paperkit rules approve R
 - A rule is kept only if its quote is really in the guide. Code works out the page.
 - Only rules for the sections in your `paper.yaml` are compared and asked about.
 - Nothing is used until you approve it. Approved rules go to `rules/active_rules.json`, and the writer and reviewer get the ones for their section.
+- `.writing_guides/general/discussion_rules.md` is a starter set of general rules for the Discussion. Edit it as you like: setup never overwrites it, but creates it again if you delete it. Its rules are used only if you approve them. Your own rules go in a text file like it: one rule per sentence, and at most 15 rules per file.
 - A rule that bans specific words is also checked by code.
 - `paperkit rules list` shows every rule. `paperkit rules reject R4` takes one out. `paperkit rules restore R7` brings back a rule that `check` dropped.
 - Word limits and required headings from a guide still go in `paper.yaml` by hand.
@@ -117,14 +122,19 @@ paperkit rules approve      # asks about each rule; or: paperkit rules approve R
 
 `paperkit plan discussion` builds `state/claims/discussion.json`: one row for each claim the section will make, with its category, its facts and its sources.
 
+If the section has a starting draft, the planner also notes on each claim which mark it comes from (`draft_mark`: KEEP, CHANGE or WRITE). Step 8 shows it as "from your draft: [WRITE]", and step 7 can search for those claims only.
+
 ### 7. Search the literature (optional)
 
 Run this after planning, because it searches for the claims in the table. It uses Semantic Scholar; put a free key in `.env` as `SEMANTIC_SCHOLAR_API_KEY`, because searches without a key are often refused.
 
 ```bash
-paperkit evidence search discussion    # searches and screens -> build/evidence_discussion.md
-paperkit evidence review discussion    # asks about each suggestion: accept, reject or later
-paperkit evidence apply discussion     # carries accepted suggestions into the claim table
+paperkit evidence search discussion              # searches and screens -> build/evidence_discussion.md
+paperkit evidence search discussion --to-write   # only the claims from the [WRITE] and [CHANGE] parts of your draft
+paperkit evidence search discussion C4 C7        # only the claims you name
+paperkit evidence review discussion              # asks about each suggestion: accept, reject or later
+paperkit evidence accept discussion --all        # accepts all papers with a checked label at once
+paperkit evidence apply discussion               # carries accepted suggestions into the claim table
 ```
 
 - For each claim it looks for studies that support it, studies that contradict it, and other ways to read the finding.
@@ -132,10 +142,12 @@ paperkit evidence apply discussion     # carries accepted suggestions into the c
 - The labels come from abstracts only: read a paper before you accept it.
 - An accepted paper must be in `refs/library.bib` before a claim can cite it. Papers that are not there are written to `refs/suggested.bib`: import that file into Zotero and run `apply` again. If Zotero does not write `library.bib`, use `--add-to-library`.
 - Accepted papers and interpretations become new claims. The claim table then loses its approval.
+- A narrower search (`--to-write`, or claim ids) leaves what was found for the other claims as it is. `--to-write` needs a claim table that was planned from a starting draft with `[WRITE: ...]` or `[CHANGE: ...]` marks.
+- `accept --all` takes every undecided paper labelled supports, contradicts or mixed, because code found the sentence behind those labels in the abstract. Papers with an unclear label or no abstract, and the other interpretations, stay for `review`: decide those one by one.
 
 ### 8. Read and approve the claim table (required)
 
-This is the one manual check for each section. Open `state/claims/discussion.json` (or menu [4]), correct what is wrong, then run `paperkit approve discussion`.
+This is the one manual check for each section. Open `state/claims/discussion.json` (or menu 8), correct what is wrong, then run `paperkit approve discussion`.
 Nothing is written from a table you have not approved.
 
 ### 9. Write (required)
@@ -146,6 +158,7 @@ Nothing is written from a table you have not approved.
 - If the gates find a problem, the draft goes back to the writer without reaching the reviewer.
 - The finished section is `drafts/discussion.md`. The draft of each round is `drafts/discussion.r1.md`, `r2` and so on.
 - If problems remain after the last round, the status is ESCALATED and the open problems are in `state/reviews/discussion.open.json`. Nothing is accepted silently.
+- If an earlier run had finished the section, a run that ends ESCALATED moves that draft to `drafts/discussion.previous.md`. So `drafts/discussion.md` is never a leftover from an older run.
 
 ### 10. Build (required)
 
@@ -154,6 +167,21 @@ Nothing is written from a table you have not approved.
 - `build/paper.docx` is also made if pandoc is installed and nothing blocking is left.
 - A section in `paper.yaml` without a finished draft is reported as blocking. Remove a section from `paper.yaml` if you are not writing it.
 - For a draft over its word limit, the report says where to shorten it.
+
+### Forcing: going on although something did not pass (optional)
+
+Two separate things can be forced. Both are your decision, and neither hides a problem: what is still open stays in `build/report.md`.
+
+| What | Command | Menu | What it does |
+|---|---|---|---|
+| Accept a draft | `paperkit validate discussion --force` | `v`, then answer yes | The current draft becomes `drafts/discussion.md` and the status becomes FORCED |
+| Build anyway | `paperkit build --force` | 10, then answer yes | `build/paper.md` and the `.docx` are made although blocking problems are open. A section with no finished draft goes in with the draft of its latest round. No status changes |
+
+- "The current draft" is `drafts/discussion.md` if it exists, otherwise the draft of the latest round. Menu `v` prints which file it checked. `--file` accepts any other file.
+- The menu asks only when there is something to force, and the default answer is no.
+- For a FORCED section the report lists what is still open as `[forced]`. The gates run again at each build, so the list follows your own edits to `drafts/discussion.md`. Problems the reviewer left open stay listed, because only the reviewer can clear them.
+- Step 9 replaces a forced draft: with the new draft if that one passes, and if it does not, the forced draft is moved to `drafts/discussion.previous.md`.
+- With `--force` both commands end with exit code 0.
 
 ## If you change something later
 
@@ -170,6 +198,7 @@ Nothing that is already written changes by itself. A change takes effect when th
 | The claim table, by hand | 8, 9, 10 |
 | Approved writing rules, word limits or headings in `paper.yaml` | 9, 10 |
 | A page in `wiki/` | 9, 10 |
+| The finished draft `drafts/<section>.md`, by hand | `paperkit validate <section>` (menu `v`), then 10. Step 9 would write it again from scratch |
 
 Step 6 replaces the claim table for that section. If you used the literature search, run `paperkit evidence apply <section>` after step 6: it adds the accepted suggestions again for every claim that is unchanged. For claims that changed, run `paperkit evidence search <section>` again.
 
@@ -188,7 +217,7 @@ Setup and the rules from the guides (step 5) never need repeating because of suc
 | `inputs/limitations.md` | Known limitations and untested assumptions, one per line | Required |
 | `inputs/facts.csv` | Every number the text may use: `id,text,source` | Required; step 4 can draft it |
 | `inputs/introduction.md` | Background, knowledge gap and aim, in your own words | Required only if `paper.yaml` has an `introduction` section |
-| `.env` (in the folder above) | The key of your model provider | Required for every step that calls a model |
+| `.env` (in the `paperkit` folder, not in the project) | The key of your model provider | Required for every step that calls a model |
 | `refs/library.bib` | Your references, best as a Better BibTeX auto-export from Zotero | Recommended: without it nothing can be cited |
 | `inputs/<section>_draft.md` | Your own draft of a section, as a starting point | Optional |
 | `.writing_guides/` | Guides for step 5 | Optional |
@@ -199,7 +228,7 @@ Notes on single inputs:
 
 - **`paper.yaml`:** `design: observational` bans causal wording; `experimental` allows it. `max_words` is enforced. `required_headings` must appear in that order. `number_whitelist` and `term_whitelist` list tokens the checks should leave alone.
 - **`inputs/facts.csv`:** the text never contains a typed number. Each number is a fact with an id, and the writer uses the id.
-- **`inputs/<section>_draft.md`:** leave it empty and the section is written from scratch. Or paste what you have and mark it: `[KEEP]` for final wording, `[CHANGE: what to change]`, and `[WRITE: what it covers]` on its own line where text is missing. The file's own header explains this.
+- **`inputs/<section>_draft.md`:** leave it empty and the section is written from scratch. Or paste what you have and mark it: `[KEEP]` for final wording, `[CHANGE: what to change]`, and `[WRITE: what it covers]` on its own line where text is missing. The file's own header explains this. Put `[KEEP]` at the end of each paragraph you want kept, with an empty line between paragraphs: a `[KEEP]` on a line of its own marks nothing. One `[WRITE: ...]` line per paragraph, each saying what that paragraph covers, gives more than one general line. `paperkit check` notes how many of the allowed words your own text already uses, a `[KEEP]` that marks nothing, and headings that are not in `paper.yaml`.
 - **`wiki/`:** step 7 writes a page for each paper you accept, from its abstract. Add what you find in the full text.
 
 ## What the checks enforce in a draft
@@ -222,7 +251,8 @@ Notes on single inputs:
 | AWAITING_APPROVAL | The claim table is waiting for you | Step 8 |
 | APPROVED | Ready to write | Step 9 |
 | DONE | The section passed the gates and the reviewer | Step 10 |
-| ESCALATED | Problems remained after the last round | Read `state/reviews/<section>.open.json` and the report, fix the cause, run step 9 again |
+| ESCALATED | Problems remained after the last round | Read `state/reviews/<section>.open.json` and the report, fix the cause, run step 9 again. Or accept the draft as it is: see "Forcing" |
+| FORCED | You accepted a draft that did not pass | Step 10. What is still open is listed in the report |
 
 ## Where the results are
 
@@ -231,6 +261,7 @@ Notes on single inputs:
 | `state/claims/<section>.json` | The claim table |
 | `drafts/<section>.md` | The finished section |
 | `drafts/<section>.rN.md` | The draft of round N |
+| `drafts/<section>.previous.md` | A finished draft that a later run, ending ESCALATED, moved aside |
 | `state/reviews/` | What the gates and the reviewer found in each round |
 | `build/paper.md`, `build/paper.docx` | The assembled paper |
 | `build/report.md` | Statuses, open problems, and where to shorten |
@@ -241,14 +272,14 @@ Notes on single inputs:
 
 ## Models and keys
 
-Every key is in one `.env` file in the `paperkit` folder, next to `setup.sh`. It is never inside this project. A value already set in the shell wins over the file.
+Every key is in one `.env` file in the `paperkit` folder, next to `setup.sh`. It is never inside the project folder. A value already set in the shell wins over the file.
 
 Each agent uses the provider and model set in `config/models.yaml`. `PAPERKIT_PROVIDER` and `PAPERKIT_MODEL` in `.env` change the default without editing that file. Two providers are built in:
 
 - `nvidia`: key in `NVIDIA_API_KEY`. The free, rate-limited endpoints at build.nvidia.com, or a local NIM through `NVIDIA_BASE_URL`.
 - `anthropic`: key in `ANTHROPIC_API_KEY`.
 
-Menu [9] can save the provider, the model and the key, and tests the connection.
+Menu 2 can save the provider, the model and the key, and tests the connection.
 
 ### Settings in .env
 
@@ -271,17 +302,17 @@ Menu [9] can save the provider, the model and the key, and tests the connection.
 |---|---|
 | `Answer was cut off: raise PAPERKIT_MAX_TOKENS` | Set `PAPERKIT_MAX_TOKENS=16000` (or 32000) in `.env` |
 | `HTTP 504`, or no answer from an NVIDIA model | Set `PAPERKIT_REASONING=low`. Run `paperkit ping`: if that fails too, the model is down or busy, so wait or put another model in `config/models.yaml` |
-| `Too long: N words, limit M`, section ESCALATED | Run `paperkit build` and read "Where to shorten" in `build/report.md`. Often the claim table has too many claims for the limit |
-| `No finished draft for section 'x'` in the report | Write that section (steps 6 to 9), or remove it from `paper.yaml` |
+| `Too long: N words, limit M`, section ESCALATED | Run `paperkit build` and read "Where to shorten" in `build/report.md`. Often the claim table has too many claims for the limit. To go on with the draft as it is, see "Forcing" |
+| `No finished draft for section 'x'` in the report | Write that section (steps 6 to 9), or remove it from `paper.yaml`. `paperkit build --force` builds with its latest draft |
 | Section is CLAIMS_INVALID | A claim names a fact id or citation key that does not exist. Correct `state/claims/<section>.json` |
 | Semantic Scholar is not answering | Put a free key in `.env` as `SEMANTIC_SCHOLAR_API_KEY`, then run the search again |
 | A step that failed half way | Run it again. Answers already received are saved in `.cache/` and are not asked for twice |
 
 ## Git and publish.sh
 
-`publish.sh`, in the folder above, is a development tool: it commits the code and uploads it to GitHub. You do not need it to write a paper. See Part B of `start_here.txt`.
+`publish.sh`, in this folder, is a development tool: it commits the code and uploads it to GitHub. You do not need it to write a paper. See Part B of `start_here.txt`.
 
-The one `.gitignore` is in that folder too. It keeps `.env`, `.venv/`, `inputs/`, `drafts/`, `state/`, `facts/`, `build/`, `.papers/`, `.writing_guides/` and `.cache/` out of Git. So `publish.sh` does not back up your manuscript text.
+The one `.gitignore` is in this folder too. It keeps `.env`, `.venv/`, `inputs/`, `drafts/`, `state/`, `facts/`, `build/`, `.papers/`, `.writing_guides/` and `.cache/` out of Git. So `publish.sh` does not back up your manuscript text.
 
 ## Where to change things
 
@@ -289,7 +320,7 @@ The one `.gitignore` is in that folder too. It keeps `.env`, `.venv/`, `inputs/`
 - Prompts: `src/paperkit/agents.py`.
 - Banned word lists: `src/paperkit/validators/language.py`.
 - A new gate: a module with a `check(draft, ctx)` function, plus one line in `validators/__init__.py`.
-- The tests run without a key, on a stand-in model: `python -m pytest -q` in this folder.
+- The tests run without a key, on a stand-in model: `python -m pytest -q` in the project folder.
 '''
 
 # ----------------------------------------------------------------------------
@@ -427,7 +458,8 @@ Write the text as it should read in the paper, with the two rules the checks enf
   - numbers as {{F1}}, {{F2}} ... (the ids in inputs/facts.csv), never as digits
   - citations as [@citekey], with keys from refs/library.bib
 
-Mark what still needs work at the end of the sentence or paragraph it applies to:
+Mark what still needs work at the end of the sentence or paragraph it applies to. Separate paragraphs
+with an empty line, and mark each paragraph on its own: a [KEEP] on a line of its own marks nothing.
 
   [KEEP]                    the wording is final: keep it as it is
   [CHANGE: what to change]  the text is there but must change, for example
@@ -556,6 +588,8 @@ class Claim(BaseModel):
     cite_keys: list[str] = Field(default_factory=list, description="Citation keys from the library")
     assumptions: list[str] = Field(default_factory=list, description="What this claim depends on")
     origin: str = Field(default="", description="Leave empty. Code fills it in for claims that the evidence search added.")
+    draft_mark: str = Field(default="", description="KEEP, CHANGE or WRITE: the mark of the part of <starting_draft> this "
+                            "claim comes from. Empty for unmarked text and when there is no starting draft.")
 
 
 class ClaimList(BaseModel):
@@ -808,7 +842,7 @@ Rules:
 - In the Introduction (section id "introduction"), take the background, the knowledge gap and the aim from <introduction_notes>. State no result of this study and use no OBSERVED claim there. A statement about earlier work is INFERRED, with its cite_keys, and any number in it comes from a fact id.
 - Respect the stated limitations.
 - Do not claim more than the results support.
-- If <starting_draft> is given, it is the author's own draft of this section. Build the claims from it: one claim per statement the author made, in the author's order, with the author's meaning. Text marked [KEEP] is final: keep its claims as they are. At [CHANGE: ...] make that change. At [WRITE: ...] add the claims it asks for, from the results and facts. Drop an author's statement only if the results contradict it; then keep the claim and add "CONTRADICTS: what" to its assumptions."""
+- If <starting_draft> is given, it is the author's own draft of this section. Build the claims from it: one claim per statement the author made, in the author's order, with the author's meaning. Text marked [KEEP] is final: keep its claims as they are. At [CHANGE: ...] make that change. At [WRITE: ...] add the claims it asks for: a result comes from the results and facts; where it asks for earlier work, add INFERRED claims that say what earlier studies found, with cite_keys from the library. Drop an author's statement only if the results contradict it; then keep the claim and add "CONTRADICTS: what" to its assumptions. Set draft_mark on every claim: KEEP for a claim from text marked [KEEP], CHANGE for one you changed at a [CHANGE: ...], WRITE for one you added at a [WRITE: ...], and leave it empty for the author's unmarked text."""
 
 
 def plan_claims(sec: SectionSpec, *, design: str, key_messages: str, limitations: str, methods: str,
@@ -1567,7 +1601,11 @@ from .validators.common import COMMENT, MARKER
 
 
 def assemble(root: Path, spec: PaperSpec, fact_reg: dict, force: bool = False) -> tuple[Path, list[Issue]]:
-    """drafts/<section>.md -> build/paper.md. Numbers are substituted here and claim tags removed."""
+    """drafts/<section>.md -> build/paper.md. Numbers are substituted here and claim tags removed.
+
+    With `force`, a section that has no finished draft goes in with the draft of its latest round. That is still
+    reported as blocking: forcing builds the paper anyway, it does not make a problem go away.
+    """
     issues: list[Issue] = []
     parts = ["---", f"title: {json.dumps(spec.title, ensure_ascii=False)}", "---", ""]
     for sec in spec.sections:
@@ -1641,12 +1679,15 @@ def where_to_shorten(root: Path, spec: PaperSpec) -> list[str]:
 
 def report(root: Path, spec: PaperSpec, status: dict[str, str], issues: list[Issue],
            forced: dict[str, list[Issue]] | None = None) -> Path:
+    """build/report.md: section statuses, everything left open for a person, and where to shorten a long draft.
+
+    `forced` has, for each section a person accepted by force, the problems that are still open in it.
+    """
     forced = forced or {}
     lines = [f"# Report: {spec.title}", "", "## Sections", ""]
     for sec in spec.sections:
         note = f" (accepted by you, {len(forced[sec.id])} open problem(s))" if sec.id in forced else ""
         lines.append(f"- {sec.id}: {status.get(sec.id, 'NEW')}{note}")
-    lines += [f"- {sec.id}: {status.get(sec.id, 'NEW')}" for sec in spec.sections]
     lines += ["", "## Open issues", ""]
     rows = [f"- [{i.severity}] {i.gate}: {i.message}" + (f" | {i.excerpt}" if i.excerpt else "") for i in issues]
     for sec in spec.sections:
@@ -1674,6 +1715,7 @@ FILES['src/paperkit/orchestrator.py'] = r'''
 
 Section statuses:
 NEW -> AWAITING_APPROVAL (or CLAIMS_INVALID) -> APPROVED -> DONE (or ESCALATED)
+FORCED: a person accepted a draft that did not pass (see force at the end of this file).
 """
 from __future__ import annotations
 
@@ -1750,6 +1792,20 @@ class Project:
                            facts=self.facts, bib_keys=set(self.bib), rules=self.rules(sec_id))
 
 
+MARKS = ("KEEP", "CHANGE", "WRITE")       # the marks of inputs/<section>_draft.md
+
+
+def draft_marks(starting_draft: str) -> set[str]:
+    """Which of the three marks the starting draft really uses."""
+    return {mark for mark in MARKS if f"[{mark}" in starting_draft}
+
+
+def _mark(value: str, present: set[str]) -> str:
+    """A claim's draft_mark as code accepts it: one of the three marks, and only if the starting draft has that mark."""
+    mark = str(value).strip().strip("[]").split(":")[0].strip().upper()
+    return mark if mark in present else ""
+
+
 def _quiet(text: str = "") -> None:
     """The default `say`: nothing is reported."""
 
@@ -1784,7 +1840,9 @@ def plan(p: Project, sec_id: str, say=_quiet) -> tuple[ClaimTable, list[Issue]]:
             methods=p.inp("methods"), results=p.inp("results"), introduction=p.inp("introduction"), fact_reg=p.facts,
             starting_draft=p.draft(sec_id),
             library=zotero.library_listing(p.bib), wiki_index=wiki.index(p.root / "wiki"), issues=issues)
-        claims = [c.model_copy(update={"origin": ""}) for c in claims]     # only code marks where a claim came from
+        present = draft_marks(p.draft(sec_id))
+        claims = [c.model_copy(update={"origin": "", "draft_mark": _mark(c.draft_mark, present)})
+                  for c in claims]                                         # only code marks where a claim came from
         table = ClaimTable(section_id=sec_id, approved=False, claims=claims)
         issues = blocking(check_claims(table, p.facts, set(p.bib)))
         say(f"  planner  done in {time.monotonic() - started:.0f} s: {len(claims)} claims")
@@ -1876,11 +1934,10 @@ def run_section(p: Project, sec_id: str, say=_quiet) -> str:
     if final.exists():                      # the finished draft of an earlier run is not the result of this one
         final.replace(drafts / f"{sec_id}.previous.md")
         say(f"  The finished draft of an earlier run was moved to drafts/{sec_id}.previous.md")
-
     _dump(reviews / f"{sec_id}.open.json", _rows(issues))   # hand over to a person; never accept silently
     say(f"{sec_id}: {len(issues)} problem(s) left after {rounds} rounds -> state/reviews/{sec_id}.open.json")
     if any(i.message.startswith("Too long") for i in issues):
-        say("  The draft is over its word limit: the build (menu 7, or `paperkit build`) writes where to "
+        say("  The draft is over its word limit: the build (menu 10, or `paperkit build`) writes where to "
             "shorten it into build/report.md")
     return p.set_status(sec_id, "ESCALATED")
 
@@ -1902,6 +1959,7 @@ def validate(p: Project, sec_id: str, path: Path | None = None) -> list[Issue]:
     if path is None or not Path(path).exists():
         return [Issue(gate="structure", message=f"No draft for '{sec_id}'")]
     return check_claims(table, p.facts, set(p.bib)) + run_gates(Path(path).read_text(encoding="utf-8"), p.ctx(sec_id, table))
+
 
 def _reviewer_left(p: Project, sec_id: str) -> list[dict]:
     """The blocking problems the reviewer left open when it last read this section. The gates cannot recheck them."""
@@ -1929,7 +1987,12 @@ def forced(p: Project) -> dict[str, list[Issue]]:
 
 
 def force(p: Project, sec_id: str, path: Path | None = None) -> tuple[Path | None, list[Issue]]:
-    """A person accepts a draft that did not pass: it becomes drafts/<section>.md and the status becomes FORCED."""
+    """A person accepts a draft that did not pass: it becomes drafts/<section>.md and the status becomes FORCED.
+
+    The draft is the given file, else the finished draft, else the draft of the latest round.
+    Returns the accepted file and the problems still open in it. Nothing is hidden: the report lists
+    those problems at every build. A section that is DONE with no open problem is left as it is.
+    """
     p.spec.section(sec_id)                               # an unknown section is an error, as everywhere else
     final = p.root / "drafts" / f"{sec_id}.md"
     path = Path(path) if path else build.latest_draft(p.root, sec_id)
@@ -2178,6 +2241,8 @@ LEADS = {"supports": "Earlier work agrees with our finding", "contradicts": "Ear
          "other": "Earlier work bears on our finding"}
 ORIGIN = "evidence search"
 MIN_QUOTE_WORDS = 4
+TO_WRITE = ("WRITE", "CHANGE")            # draft marks of the parts that are still to be written or changed
+CHECKED = ("supports", "contradicts", "mixed")     # labels whose quote code found in the abstract
 
 QUERIES = """You write literature searches for the claims of one section of a scientific paper.
 
@@ -2284,8 +2349,34 @@ def _cached(root: Path, kind: str, system: str, user: str, schema: type[BaseMode
 
 
 def targets(table) -> list[Claim]:
-    """The claims that are searched: what the paper reports and what it concludes. Not the ones this step added."""
+    """The claims that can be searched: what the paper reports and what it concludes. Not the ones this step added."""
     return [c for c in table.claims if c.category in ("OBSERVED", "INFERRED") and c.origin != ORIGIN]
+
+
+def to_write(table) -> list[Claim]:
+    """The searchable claims from the parts of the starting draft that are still to be written or changed."""
+    return [c for c in targets(table) if c.draft_mark.strip().upper() in TO_WRITE]
+
+
+def chosen(table, sec_id: str, only=None) -> list[Claim]:
+    """The claims one search covers: all of them, the ones still to be written (only="to-write"), or the named ids."""
+    every = targets(table)
+    if only is None:
+        return every
+    if only == "to-write":
+        claims = to_write(table)
+        if not claims:
+            raise ValueError(
+                f"No claim of '{sec_id}' is noted as coming from a [WRITE: ...] or [CHANGE: ...] part of your starting "
+                f"draft. The planner notes that when it builds the table, so plan the section again (menu 6, or: "
+                f"paperkit plan {sec_id}), or name the claims: paperkit evidence search {sec_id} C4 C7")
+        return claims
+    wanted = [str(i).strip().upper() for i in only if str(i).strip()]
+    unknown = sorted(set(wanted) - {c.id.upper() for c in every})
+    if unknown:
+        raise ValueError(f"No such claim to search for: {', '.join(unknown)}. Only OBSERVED and INFERRED claims that "
+                         f"this step did not add can be searched: {', '.join(c.id for c in every)}")
+    return [c for c in every if c.id.upper() in wanted]
 
 
 def _cite(found: dict) -> str:
@@ -2348,23 +2439,31 @@ def _verdicts(answer: Assessment, screened: list[dict]) -> dict[int, dict]:
     return out
 
 
-def search(root: str | Path, sec_id: str, fresh: bool = False, say=lambda text: None) -> dict:
-    """Searches the literature for every reported and inferred claim of the section. Your earlier decisions are kept."""
+def search(root: str | Path, sec_id: str, fresh: bool = False, say=lambda text: None, only=None) -> dict:
+    """Searches the literature for the reported and inferred claims of the section. Your earlier decisions are kept.
+
+    `only` narrows the search: "to-write" for the claims from the [WRITE: ...] and [CHANGE: ...] parts of the
+    starting draft, or a list of claim ids. What was found earlier for the other claims stays as it is.
+    """
     root = Path(root)
     p = orchestrator.Project(root)
     p.spec.section(sec_id)
     table = p.load_claims(sec_id)
     if table is None:
-        raise ValueError(f"No claim table for '{sec_id}'. Plan the section first (menu 3, or: paperkit plan {sec_id}).")
-    claims = targets(table)
-    if not claims:
+        raise ValueError(f"No claim table for '{sec_id}'. Plan the section first (menu 6, or: paperkit plan {sec_id}).")
+    every = targets(table)
+    if not every:
         raise ValueError(f"The claim table for '{sec_id}' has no OBSERVED or INFERRED claim to search for.")
+    claims = chosen(table, sec_id, only)
+    picked = {c.id for c in claims}
     old = load(root, sec_id)
     before = {f.get("claim_id"): f for f in old["findings"]}
     limit = int(os.environ.get("PAPERKIT_SEARCH_RESULTS") or "5")
     cache_dir = root / ".cache" / "scholar"
     failed: list[str] = []
 
+    if len(claims) < len(every):
+        say(f"evidence: {len(claims)} of {len(every)} claim(s) are searched: {', '.join(c.id for c in claims)}")
     say(f"evidence: writing searches for {len(claims)} claim(s) ...")
     searches = _searches(root, p, claims, fresh)
     number = {"E": 0, "A": 0}
@@ -2374,11 +2473,16 @@ def search(root: str | Path, sec_id: str, fresh: bool = False, say=lambda text: 
                 found = re.fullmatch(rf"{prefix}(\d+)", str(row.get("id", "")))
                 number[prefix] = max(number[prefix], int(found.group(1)) if found else 0)
 
-    findings, search_down = [], False
-    for position, claim in enumerate(claims, 1):
+    findings, search_down, position = [], False, 0
+    for claim in every:
         earlier = before.get(claim.id, {})
         if earlier and _key(earlier.get("text")) != _key(claim.text):
             earlier = {}                       # the table was planned again: this id is a different claim now
+        if claim.id not in picked:             # not searched this time: what was found for it before stays
+            if earlier:
+                findings.append(earlier)
+            continue
+        position += 1
         if search_down:                        # the search service stopped answering: keep what there was
             if earlier:
                 findings.append(earlier)
@@ -2446,7 +2550,7 @@ def search(root: str | Path, sec_id: str, fresh: bool = False, say=lambda text: 
 
     data = {"section": sec_id, "searched": time.strftime("%Y-%m-%d"), "source": "Semantic Scholar", "findings": findings}
     save(root, sec_id, data)
-    return {"data": data, "failed": failed}
+    return {"data": data, "failed": failed, "claims": [c.id for c in claims]}
 
 
 # ------------------------------------------------------------------ the readable report
@@ -2562,6 +2666,28 @@ def decide(root: str | Path, sec_id: str, ids, decision: str) -> int:
     return len(rows)
 
 
+def accept_all(root: str | Path, sec_id: str) -> dict:
+    """Accepts every paper that has no decision yet and whose label was checked against its abstract.
+
+    Left for you to decide one by one: papers with an unclear label or no abstract, because nothing shows what
+    they say about the finding, and the other interpretations, because each of those becomes a sentence of the paper.
+    """
+    data = load(Path(root), sec_id)
+    done = {"accepted": 0, "unclear": 0, "interpretations": 0}
+    for finding in data["findings"]:
+        for row in finding["papers"]:
+            if row.get("decision"):
+                continue
+            if row["stance"] in CHECKED:
+                row["decision"] = "accepted"
+                done["accepted"] += 1
+            else:
+                done["unclear"] += 1
+        done["interpretations"] += sum(not row.get("decision") for row in finding["alternatives"])
+    save(Path(root), sec_id, data)
+    return done
+
+
 # ------------------------------------------------------------------ accepted suggestions -> library, wiki, claim table
 
 def _wiki_page(key: str, found: dict, uses: list[tuple[dict, dict]], sec_id: str) -> str:
@@ -2589,7 +2715,7 @@ def apply(root: str | Path, sec_id: str, add_to_library: bool = False) -> dict:
     p = orchestrator.Project(root)
     table = p.load_claims(sec_id)
     if table is None:
-        raise ValueError(f"No claim table for '{sec_id}'. Plan the section first (menu 3, or: paperkit plan {sec_id}).")
+        raise ValueError(f"No claim table for '{sec_id}'. Plan the section first (menu 6, or: paperkit plan {sec_id}).")
     bib_path = root / "refs" / "library.bib"
     bib = zotero.load_bib(bib_path)
     accepted = {}                              # paper id -> record, each paper once
@@ -2756,12 +2882,19 @@ def _report_apply(done: dict, sec_id: str, out) -> None:
 
 
 def run(root: str | Path, action: str, sec_id: str, ids=(), fresh: bool = False, add_to_library: bool = False,
-        out=print, ask=input) -> int:
-    """search | list | review | accept | reject | apply. Exit code 1 if something failed."""
+        out=print, ask=input, everything: bool = False, to_write: bool = False) -> int:
+    """search | list | review | accept | reject | apply. Exit code 1 if something failed.
+
+    For search, `ids` are claim ids and `to_write` takes the claims from the parts of the starting draft marked
+    [WRITE: ...] or [CHANGE: ...]. For accept, `everything` accepts all papers with a checked label at once.
+    """
     root = Path(root)
     try:
         if action == "search":
-            got = search(root, sec_id, fresh, out)
+            if to_write and ids:
+                out("Use --to-write or claim ids, not both.")
+                return 1
+            got = search(root, sec_id, fresh, out, only="to-write" if to_write else (list(ids) or None))
             found = counts(got["data"])
             out(f"evidence: {found['papers']} paper(s) and {found['alternatives']} other interpretation(s) for "
                 f"{len(got['data']['findings'])} claim(s) -> build/evidence_{sec_id}.md")
@@ -2790,9 +2923,21 @@ def run(root: str | Path, action: str, sec_id: str, ids=(), fresh: bool = False,
             out(f"{found['accepted']} of {found['papers']} paper(s) and {found['alternatives_accepted']} of "
                 f"{found['alternatives']} interpretation(s) accepted. Details: build/evidence_{sec_id}.md")
             return 0
-        if action in ("accept", "reject"):
+        if action == "accept" and everything:
+            if ids:
+                out("Use --all or suggestion ids, not both.")
+                return 1
+            done = accept_all(root, sec_id)
+            out(f"{done['accepted']} paper(s) accepted: every paper without a decision whose label was checked "
+                "against its abstract.")
+            if done["unclear"] or done["interpretations"]:
+                out(f"Left for you to decide one by one: {done['unclear']} paper(s) with an unclear label or no "
+                    f"abstract, {done['interpretations']} other interpretation(s): paperkit evidence review {sec_id}")
+        elif action in ("accept", "reject"):
             if not ids:
-                out(f"Name the suggestions, for example: paperkit evidence {action} {sec_id} E2 A1")
+                out(f"Name the suggestions, for example: paperkit evidence {action} {sec_id} E2 A1"
+                    + (f". Or accept all papers at once: paperkit evidence accept {sec_id} --all"
+                       if action == "accept" else ""))
                 return 1
             out(f"{decide(root, sec_id, ids, action + 'ed')} suggestion(s) {action}ed.")
         elif action == "review":
@@ -2875,7 +3020,6 @@ def main(argv: list[str] | None = None) -> int:
     bld.add_argument("--force", action="store_true",
                      help="build even if blocking problems are open; an unfinished section goes in with its latest draft")
     sub.add_parser("wiki-lint", help="check the wiki pages")
-    
     sub.add_parser("ping", help="show which model each agent uses and send each one a small test request")
     ext = sub.add_parser("extract", help="draft facts.csv and key_messages.md from the Results section (calls the model)")
     ext.add_argument("what", nargs="?", choices=["all", "facts", "key-messages"], default="all")
@@ -2892,7 +3036,12 @@ def main(argv: list[str] | None = None) -> int:
     evi.add_argument("action", choices=["search", "list", "review", "accept", "reject", "apply"],
                      help="search calls the model and Semantic Scholar; review asks about each suggestion in turn")
     evi.add_argument("section", nargs="?", help="may be left out when paper.yaml has one section")
-    evi.add_argument("ids", nargs="*", help="suggestion ids such as E2 A1, for accept and reject")
+    evi.add_argument("ids", nargs="*", help="for accept and reject: suggestion ids such as E2 A1; "
+                                            "for search: claim ids such as C4 C7, to search for those claims only")
+    evi.add_argument("--to-write", action="store_true",
+                     help="search only for the claims from the [WRITE: ...] and [CHANGE: ...] parts of your starting draft")
+    evi.add_argument("--all", action="store_true",
+                     help="with accept: accept every undecided paper whose label was checked against its abstract")
     evi.add_argument("--fresh", action="store_true", help="search and ask again instead of using saved answers")
     evi.add_argument("--add-to-library", action="store_true",
                      help="append accepted papers to refs/library.bib (only if Zotero does not write that file)")
@@ -2957,7 +3106,8 @@ def main(argv: list[str] | None = None) -> int:
         if section not in names:
             print(f"Name the section: paperkit evidence {args.action} <section>, one of: {', '.join(names)}")
             return 1
-        return evidence.run(root, args.action, section, ids, args.fresh, args.add_to_library, out=_say)
+        return evidence.run(root, args.action, section, ids, args.fresh, args.add_to_library, out=_say,
+                            everything=args.all, to_write=args.to_write)
     if cmd == "status":
         status = p.status()
         for sec in p.spec.sections:
@@ -3201,6 +3351,107 @@ def test_escalates_when_rounds_run_out(project):
     orchestrator.approve(project, "discussion")
     assert orchestrator.run_section(project, "discussion") == "ESCALATED"
     assert (project.root / "state" / "reviews" / "discussion.open.json").exists()
+
+
+def test_only_code_decides_which_draft_mark_a_claim_carries(project, tmp_path):
+    (tmp_path / "inputs" / "discussion_draft.md").write_text(
+        "## Principal findings\n\nX is associated with Y ({{F1}}). [KEEP]\n\n"
+        "[WRITE: one paragraph on what earlier studies found]\n", encoding="utf-8")
+    assert orchestrator.draft_marks(project.draft("discussion")) == {"KEEP", "WRITE"}
+    answered = [CLAIMS[0].model_copy(update={"draft_mark": "[keep]"}),
+                CLAIMS[1].model_copy(update={"draft_mark": "WRITE: what earlier studies found"}),
+                CLAIMS[2].model_copy(update={"draft_mark": "CHANGE"})]              # the draft has no [CHANGE: ...]
+    seen = []
+
+    def llm(system, user, schema):
+        seen.append(system)
+        return ClaimList(claims=answered)
+
+    agents.LLM = llm
+    table, issues = orchestrator.plan(project, "discussion")
+    assert not issues and [c.draft_mark for c in table.claims] == ["KEEP", "WRITE", ""]
+    assert [c.draft_mark for c in project.load_claims("discussion").claims] == ["KEEP", "WRITE", ""]
+    assert "Set draft_mark on every claim" in seen[0] and "what earlier studies found, with cite_keys" in seen[0]
+
+    (tmp_path / "inputs" / "discussion_draft.md").unlink()                          # no starting draft: no mark at all
+    table, _ = orchestrator.plan(project, "discussion")
+    assert [c.draft_mark for c in table.claims] == ["", "", ""]
+
+
+def always_too_long(system, user, schema):
+    return ClaimList(claims=CLAIMS) if schema is ClaimList else Draft(markdown=TOO_LONG)
+
+
+def test_a_build_can_be_forced_and_an_escalated_draft_can_be_accepted_by_force(project, tmp_path):
+    assert orchestrator.force(project, "discussion")[0] is None            # no draft yet: nothing to accept
+    agents.LLM = always_too_long
+    orchestrator.plan(project, "discussion")
+    orchestrator.approve(project, "discussion")
+    assert orchestrator.run_section(project, "discussion") == "ESCALATED"
+    final = tmp_path / "drafts" / "discussion.md"
+
+    md, issues = build.assemble(tmp_path, project.spec, project.facts)     # as before: the section is left out
+    assert [i.message for i in issues] == ["No finished draft for section 'discussion'"]
+    assert "We observed" not in md.read_text(encoding="utf-8")
+
+    md, issues = build.assemble(tmp_path, project.spec, project.facts, force=True)   # forced build
+    assert issues[0].severity == "blocking"
+    assert issues[0].message == "Section 'discussion' is not finished: its latest draft drafts/discussion.r3.md was used"
+    assert issues[-1].severity == "warning" and issues[-1].message.startswith("Forced build:")
+    assert "We observed" in md.read_text(encoding="utf-8") and "r = 0.31" in md.read_text(encoding="utf-8")
+    assert project.status()["discussion"] == "ESCALATED" and not final.exists()      # a forced build changes no status
+
+    accepted, left = orchestrator.force(project, "discussion")             # forced section: the latest round is accepted
+    assert accepted == final and final.read_text(encoding="utf-8") == TOO_LONG
+    assert project.status()["discussion"] == "FORCED"
+    assert [i.gate for i in left] == ["structure"] and left[0].message.startswith("Too long:")
+    saved = json.loads((tmp_path / "state" / "reviews" / "discussion.forced.json").read_text(encoding="utf-8"))
+    assert saved["from"] == "discussion.r3.md" and saved["reviewer"] == []
+
+    md, issues = build.assemble(tmp_path, project.spec, project.facts)     # the build needs no forcing now
+    assert not issues and "We observed" in md.read_text(encoding="utf-8")
+    text = build.report(tmp_path, project.spec, project.status(), issues,
+                        orchestrator.forced(project)).read_text(encoding="utf-8")
+    assert "- discussion: FORCED (accepted by you, 1 open problem(s))" in text
+    assert "- [forced] discussion / structure: Too long:" in text and "[escalated]" not in text
+    assert "## Where to shorten: discussion" in text
+
+    final.write_text(GOOD, encoding="utf-8")                               # shortened by hand: the report follows
+    assert orchestrator.forced(project) == {"discussion": []}
+    with pytest.raises(KeyError):
+        orchestrator.force(project, "no_such_section")
+
+
+def test_forcing_keeps_what_the_reviewer_left_open_and_a_new_run_replaces_the_forced_draft(project, tmp_path):
+    flagged = [Issue(gate="logic", message="Does not follow", excerpt="This suggests")]
+    agents.LLM = fake_llm([GOOD, GOOD, GOOD], [flagged, flagged, flagged])
+    orchestrator.plan(project, "discussion")
+    orchestrator.approve(project, "discussion")
+    assert orchestrator.run_section(project, "discussion") == "ESCALATED"  # the gates pass, the reviewer does not
+    final, previous = tmp_path / "drafts" / "discussion.md", tmp_path / "drafts" / "discussion.previous.md"
+
+    accepted, left = orchestrator.force(project, "discussion")
+    assert accepted == final and [(i.gate, i.message) for i in left] == [("review:logic", "Does not follow")]
+    assert orchestrator.force(project, "discussion")[1] == left            # forcing again loses nothing
+    text = build.report(tmp_path, project.spec, project.status(), [],
+                        orchestrator.forced(project)).read_text(encoding="utf-8")
+    assert "- [forced] discussion / review:logic: Does not follow | This suggests" in text
+
+    agents.LLM = fake_llm([BAD, BAD, BAD], [])                             # a new run that fails: the forced draft steps aside
+    said = []
+    assert orchestrator.run_section(project, "discussion", said.append) == "ESCALATED"
+    assert not final.exists() and previous.read_text(encoding="utf-8") == GOOD
+    assert any("moved to drafts/discussion.previous.md" in row for row in said)
+    assert said[-1].endswith("-> state/reviews/discussion.open.json")
+    assert orchestrator.forced(project) == {}
+
+    accepted, left = orchestrator.force(project, "discussion", previous)   # any file can be accepted, here the earlier one
+    assert accepted == final and final.read_text(encoding="utf-8") == GOOD and left == []
+    assert project.status()["discussion"] == "FORCED"
+
+    agents.LLM = fake_llm([GOOD], [[]])                                    # a new run that passes: DONE, nothing forced is left
+    assert orchestrator.run_section(project, "discussion") == "DONE"
+    assert orchestrator.force(project, "discussion") == (final, []) and project.status()["discussion"] == "DONE"
 '''
 
 
@@ -3241,6 +3492,7 @@ FILES['rules/journal.json'] = '\n[]\n'
 FILES['rules/reporting.json'] = '\n[]\n'
 FILES['rules/active_rules.json'] = '\n[]\n'
 FILES['rules/candidates.json'] = '\n[]\n'
+# A starter guide: general rules for the Discussion. Created if it is missing and never overwritten, so edit it freely.
 FILES['.writing_guides/general/discussion_rules.md'] = r'''
 # General rules for writing the Discussion
 
@@ -4242,6 +4494,35 @@ def _section_ids(root: Path) -> list[str]:
         return []
 
 
+def draft_notes(root: Path, sec_id: str) -> list[str]:
+    """What in inputs/<section>_draft.md will not work the way its author probably meant. Counting only, no model."""
+    from . import shorten
+    from .validators.common import COMMENT, headings, paragraphs, short
+
+    try:
+        text = COMMENT.sub("", (root / "inputs" / f"{sec_id}_draft.md").read_text(encoding="utf-8"))
+        raw = yaml.safe_load((root / "paper.yaml").read_text(encoding="utf-8")) or {}
+        sec = next(s for s in raw.get("sections", []) if isinstance(s, dict) and s.get("id") == sec_id)
+        limit = int(sec.get("max_words") or 0)
+    except Exception:
+        return []
+    if not any(row.strip() and not row.lstrip().startswith("#") for row in text.splitlines()):
+        return []                                            # headings only: the section is written from scratch
+    notes = []
+    own = shorten.own_words(text)
+    if limit and own:
+        notes.append(f"{own} of the {limit} words allowed are yours already, {limit - own} left for what is still to write"
+                     if own < limit else f"your own text has {own} words, the limit is {limit}")
+    alone = sum(1 for block, _ in paragraphs(text) if shorten.KEEP in block and not shorten.MARKS.sub("", block).strip())
+    if alone:
+        notes.append(f"{alone} [KEEP] on a line of its own marks nothing: put [KEEP] at the end of each paragraph to keep")
+    required = [str(h) for h in sec.get("required_headings") or []]
+    unknown = [h for h in headings(text) if h not in required]
+    if required and unknown:
+        notes.append("not a heading of paper.yaml: " + "; ".join(f"'{short(h, 50)}'" for h in unknown))
+    return notes
+
+
 def _has_section(root: Path, sec_id: str) -> bool:
     try:
         raw = yaml.safe_load((root / "paper.yaml").read_text(encoding="utf-8")) or {}
@@ -4364,8 +4645,10 @@ def check_inputs(root: str | Path) -> list[Check]:
         draft = root / "inputs" / f"{sec_id}_draft.md"
         if draft.is_file():
             lines = len(content_lines(draft))
+            notes = "".join(f"\n{' ' * 12}note: {note}" for note in draft_notes(root, sec_id)) if lines else ""
             checks.append(Check(f"{sec_id}_draft", f"inputs/{sec_id}_draft.md", f"{sec_id.capitalize()} draft", "optional",
-                                lines > 0, f"{lines} line(s): the model starts from it" if lines else "empty: written from scratch",
+                                lines > 0,
+                                (f"{lines} line(s): the model starts from it" if lines else "empty: written from scratch") + notes,
                                 "your own draft, with [KEEP], [CHANGE: ...] and [WRITE: ...] marks"))
     if (root / "inputs" / "tables").is_dir():
         tables = _count(root / "inputs" / "tables", ("*.csv", "*.tsv"))
@@ -4598,20 +4881,20 @@ TEXT_INPUTS = {
     "limitations": ("inputs/limitations.md", "Limitations and assumptions", True),
 }
 CONVERTIBLE = {".docx", ".odt", ".rtf", ".html", ".htm", ".tex"}
+# In the order of work. The numbers are the step numbers of the README, so "step 6" and "menu 6" are the same thing.
 MENU = {
     "1": "Check inputs and fill in what is missing",
-    "2": "Dry run on a stand-in model (no API key, no cost, your files are not changed)",
-    "3": "Plan the claim table for a section        (calls the API)",
-    "4": "Show and approve the claim table",
-    "5": "Run writer -> gates -> reviewer            (calls the API)",
-    "6": "Validate the current draft (gates only)",
-    "7": "Build the paper and the report",
-    "8": "Show section statuses",
-    "9": "Choose the model provider and test the connection",
-    "f": "Draft facts.csv from the Results section           (calls the API)",
-    "k": "Draft key_messages.md from the Results section     (calls the API)",
-    "r": "Writing rules: read the guides, check, approve     (reading and checking call the API)",
-    "e": "Search the literature for a section's claims       (calls the API and Semantic Scholar)",
+    "2": "Choose the model provider and test the connection",
+    "3": "Optional: dry run on a stand-in model (no API key, no cost, your files are not changed)",
+    "4": "Optional: draft facts.csv or key_messages.md from the Results    (calls the API)",
+    "5": "Optional: writing rules from your guides: read, check, approve   (reading and checking call the API)",
+    "6": "Plan the claim table for a section                               (calls the API)",
+    "7": "Optional: search the literature for a section's claims           (calls the API and Semantic Scholar)",
+    "8": "Show and approve the claim table",
+    "9": "Run writer -> gates -> reviewer                                  (calls the API)",
+    "10": "Build the paper and the report",
+    "v": "Any time: validate the current draft (gates only)",
+    "s": "Any time: show section statuses",
     "q": "Quit",
 }
 
@@ -4654,8 +4937,9 @@ class UI:
 
     def choose(self, prompt: str, options: dict[str, str], default: str = "") -> str:
         self.out(prompt)
+        width = max(map(len, options))                             # "[10]" is wider than "[9]": keep the labels in line
         for key, label in options.items():
-            self.out(f"  [{key}] {label}")
+            self.out(f"  [{key}] {' ' * (width - len(key))}{label}")
         while True:
             answer = self.ask(f"> [{default}] " if default else "> ").lower() or default
             if answer not in options and keys.latin(answer) in options:
@@ -4952,7 +5236,8 @@ def show_claims(ui: UI, table: ClaimTable) -> None:
         extra = [f"facts: {', '.join(c.fact_ids)}" if c.fact_ids else "",
                  f"cites: {', '.join(c.cite_keys)}" if c.cite_keys else "",
                  f"assumes: {'; '.join(c.assumptions)}" if c.assumptions else "",
-                 "added by the evidence search" if c.origin else ""]
+                 "added by the evidence search" if c.origin else "",
+                 f"from your draft: [{c.draft_mark}]" if c.draft_mark else ""]
         if any(extra):
             ui.out("      " + "   ".join(e for e in extra if e))
 
@@ -4991,7 +5276,7 @@ def _confirm_api(ui: UI, *kinds: str) -> bool:
     routes = {kind: agents.route(kind) for kind in kinds}
     for provider in sorted({provider for provider, _ in routes.values()}):
         if not agents.has_key(provider):
-            ui.out(f"No key is set for {provider}, so this call will fail. Menu 9 can save one.")
+            ui.out(f"No key is set for {provider}, so this call will fail. Menu 2 can save one.")
     used = "; ".join(f"{kind}: {provider} {model}" for kind, (provider, model) in routes.items())
     return ui.confirm(f"This calls the model API ({used}). Continue?", False)
 
@@ -5027,7 +5312,7 @@ def act_plan(ui: UI, root: Path) -> None:
     show_claims(ui, table)
     if issues:
         show_issues(ui, issues)
-    ui.out(f"Read it, correct {p.claims_path(sec_id)} if needed, then approve it with menu 4.")
+    ui.out(f"Read it, correct {p.claims_path(sec_id)} if needed, then approve it with menu 8.")
 
 
 def act_approve(ui: UI, root: Path) -> None:
@@ -5037,7 +5322,7 @@ def act_approve(ui: UI, root: Path) -> None:
     sec_id = _section(ui, p)
     table = p.load_claims(sec_id)
     if table is None:
-        ui.out("There is no claim table yet. Plan it first (menu 3).")
+        ui.out("There is no claim table yet. Plan it first (menu 6).")
         return
     show_claims(ui, table)
     if table.approved or not ui.confirm("Approve this table?", False):
@@ -5056,7 +5341,7 @@ def act_run(ui: UI, root: Path) -> None:
     sec_id = _section(ui, p)
     table = p.load_claims(sec_id)
     if table is None or not table.approved:
-        ui.out("The claim table must be planned (menu 3) and approved (menu 4) first.")
+        ui.out("The claim table must be planned (menu 6) and approved (menu 8) first.")
         return
     if not _confirm_api(ui, "writer", "reviewer"):
         return
@@ -5066,9 +5351,11 @@ def act_run(ui: UI, root: Path) -> None:
         ui.out(f"Draft: {p.root / 'drafts' / f'{sec_id}.md'}")
     elif status == "ESCALATED":
         ui.out(f"Open issues: {p.root / 'state' / 'reviews' / f'{sec_id}.open.json'}")
+        ui.out("To accept the latest draft as it is, use menu v.")
 
 
 def act_validate(ui: UI, root: Path) -> None:
+    """Gates on the current draft. A draft that did not pass can then be accepted by force."""
     p = _project(ui, root)
     if p is None:
         return
@@ -5090,10 +5377,11 @@ def act_validate(ui: UI, root: Path) -> None:
         return
     final, left = orchestrator.force(p, sec_id)
     ui.out(f"{sec_id}: FORCED -> {final.relative_to(p.root).as_posix()}")
-    ui.out(f"  {len(left)} open problem(s) stay listed in build/report.md. Menu 7 builds the paper with this draft.")
+    ui.out(f"  {len(left)} open problem(s) stay listed in build/report.md. Menu 10 builds the paper with this draft.")
 
 
 def act_build(ui: UI, root: Path) -> None:
+    """Builds the paper and the report. With blocking problems open it asks whether to build anyway."""
     p = _project(ui, root)
     if p is None:
         return
@@ -5172,6 +5460,31 @@ def act_rules(ui: UI, root: Path) -> None:
         rules_ingest.run(root, "list", out=ui.out)
 
 
+def _search_scope(ui: UI, p: orchestrator.Project, sec_id: str) -> dict | None:
+    """Which claims to search for, as arguments for evidence.run. None means: back, nothing is searched."""
+    table = p.load_claims(sec_id)
+    if table is None:
+        return {}                                            # the search itself says that there is no claim table
+    every, marked = evidence.targets(table), evidence.to_write(table)
+    options = {}
+    if marked:
+        options["w"] = (f"only the parts of your draft marked [WRITE] or [CHANGE]: {len(marked)} claim(s), "
+                        f"{', '.join(c.id for c in marked)}")
+    elif orchestrator.draft_marks(p.draft(sec_id)) & set(evidence.TO_WRITE):
+        ui.out("Your starting draft has [WRITE] or [CHANGE] marks, but this claim table does not note which claims "
+               "come from them. Plan the section again (menu 6) to get that.")
+    options.update({"a": f"all {len(every)} claim(s)", "c": "claims you name", "b": "back"})
+    choice = ui.choose("Search for which claims?", options, default="w" if marked else "a")
+    if choice == "b":
+        return None
+    if choice == "w":
+        return {"to_write": True}
+    if choice == "c":
+        ids = ui.text("Claim ids, for example C4 C7").replace(",", " ").split()
+        return {"ids": ids} if ids else None
+    return {}
+
+
 def act_evidence(ui: UI, root: Path) -> None:
     p = _project(ui, root)
     if p is None:
@@ -5183,12 +5496,17 @@ def act_evidence(ui: UI, root: Path) -> None:
     choice = ui.choose("What now?", {
         "x": "search the literature for this section's claims (calls the API and Semantic Scholar)",
         "a": "go through the suggestions that have no decision yet",
+        "y": "accept all suggested papers at once",
         "p": "carry the accepted suggestions into the claim table",
         "l": "list all suggestions", "b": "back"}, default="b")
-    if choice == "x" and _confirm_api(ui, "literature"):
-        evidence.run(root, "search", sec_id, out=ui.out)
+    if choice == "x":
+        scope = _search_scope(ui, p, sec_id)
+        if scope is not None and _confirm_api(ui, "literature"):
+            evidence.run(root, "search", sec_id, out=ui.out, **scope)
     elif choice == "a":
         evidence.run(root, "review", sec_id, out=ui.out, ask=ui.ask)
+    elif choice == "y":
+        evidence.run(root, "accept", sec_id, out=ui.out, everything=True)
     elif choice == "p":
         add = evidence.missing_from_library(root, sec_id) > 0 and ui.confirm(
             "Some accepted papers are not in refs/library.bib. Add them to that file now? "
@@ -5199,7 +5517,7 @@ def act_evidence(ui: UI, root: Path) -> None:
 
 
 def _draft_from_results(ui: UI, root: Path, what: str) -> None:
-    """Menu f and k: the same drafting step that the input checklist offers, reachable at any time."""
+    """Menu 4: the same drafting step that the input checklist offers, reachable at any time."""
     name = "inputs/facts.csv" if what == "facts" else "inputs/key_messages.md"
     untouched = extract.facts_are_default(root) if what == "facts" else extract.messages_are_default(root)
     if not untouched and not ui.confirm(f"{name} already has content and will be replaced. Continue?", False):
@@ -5207,17 +5525,17 @@ def _draft_from_results(ui: UI, root: Path, what: str) -> None:
     draft_with_model(ui, root, what)
 
 
-def act_facts(ui: UI, root: Path) -> None:
-    _draft_from_results(ui, root, "facts")
+def act_drafts(ui: UI, root: Path) -> None:
+    """Menu 4: one of the two input files that a model can draft from the Results section."""
+    choice = ui.choose("Draft which file from the Results section?",
+                       {"f": "inputs/facts.csv", "k": "inputs/key_messages.md", "b": "back"}, default="b")
+    if choice != "b":
+        _draft_from_results(ui, root, "facts" if choice == "f" else "key-messages")
 
 
-def act_key_messages(ui: UI, root: Path) -> None:
-    _draft_from_results(ui, root, "key-messages")
-
-
-ACTIONS = {"1": act_inputs, "2": act_dry_run, "3": act_plan, "4": act_approve,
-           "5": act_run, "6": act_validate, "7": act_build, "8": act_status, "9": act_models,
-           "f": act_facts, "k": act_key_messages, "r": act_rules, "e": act_evidence}
+ACTIONS = {"1": act_inputs, "2": act_models, "3": act_dry_run, "4": act_drafts, "5": act_rules,
+           "6": act_plan, "7": act_evidence, "8": act_approve, "9": act_run, "10": act_build,
+           "v": act_validate, "s": act_status}
 
 
 def menu(ui: UI, root: Path) -> int:
@@ -5713,20 +6031,44 @@ def test_menu_drafts_facts_and_key_messages_and_asks_before_replacing(fresh):
     assert set(wizard.MENU) == set(wizard.ACTIONS) | {"q"}               # every menu line has its action
     (fresh / "inputs" / "results.md").write_text(RESULTS_TEXT, encoding="utf-8")
     agents.LLM = fake_model(facts=["n = 412"], messages=["Y varies by age group."])
-    ui, printed = scripted(["y"])                                        # the files are placeholders: only the API question
-    wizard.ACTIONS["f"](ui, fresh)
-    ui, printed_k = scripted(["y"])
-    wizard.ACTIONS["k"](ui, fresh)
+    ui, printed = scripted(["f", "y"])                                   # facts; the file is a placeholder: only the API question
+    wizard.ACTIONS["4"](ui, fresh)
+    ui, printed_k = scripted(["k", "y"])                                 # key messages
+    wizard.ACTIONS["4"](ui, fresh)
     assert status(fresh)["facts"] is True and status(fresh)["key_messages"] is True
     assert any("F1   n = 412" in row for row in printed) and any("Y varies by age group." in row for row in printed_k)
 
     agents.LLM = fake_model(facts=["r = 0.29"], messages=["X is associated with Y."])
-    ui, printed = scripted(["n"])                                        # real content now: asked first, and "no" keeps it
-    wizard.ACTIONS["f"](ui, fresh)
+    ui, printed = scripted(["f", "n"])                                   # real content now: asked first, and "no" keeps it
+    wizard.ACTIONS["4"](ui, fresh)
     assert "n = 412" in (fresh / "inputs" / "facts.csv").read_text(encoding="utf-8")
-    ui, printed = scripted(["y", "y"])                                   # yes to replacing, yes to the API call
-    wizard.ACTIONS["f"](ui, fresh)
+    ui, printed = scripted(["f", "y", "y"])                              # yes to replacing, yes to the API call
+    wizard.ACTIONS["4"](ui, fresh)
     assert "r = 0.29" in (fresh / "inputs" / "facts.csv").read_text(encoding="utf-8")
+    ui, printed = scripted([""])                                         # Enter: back, nothing is asked or changed
+    wizard.ACTIONS["4"](ui, fresh)
+    assert "r = 0.29" in (fresh / "inputs" / "facts.csv").read_text(encoding="utf-8")
+
+
+def test_the_menu_follows_the_order_of_work_and_the_step_numbers_of_the_readme(fresh):
+    assert list(wizard.MENU) == ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "v", "s", "q"]
+    steps = [wizard.act_inputs, wizard.act_models, wizard.act_dry_run, wizard.act_drafts, wizard.act_rules,
+             wizard.act_plan, wizard.act_evidence, wizard.act_approve, wizard.act_run, wizard.act_build]
+    assert [wizard.ACTIONS[str(n)] for n in range(1, 11)] == steps
+    assert wizard.ACTIONS["v"] is wizard.act_validate and wizard.ACTIONS["s"] is wizard.act_status
+
+    done = []
+    for key in wizard.ACTIONS:                                           # every key reaches its own step, "10" included
+        wizard.ACTIONS[key] = lambda ui, root, key=key: done.append(key)
+    try:
+        ui, printed = scripted(["10", "1", "ы", "М", "11", "0", "q"])    # s and v typed on the Russian layout
+        assert wizard.menu(ui, fresh) == 0
+    finally:
+        wizard.ACTIONS.update(dict(zip([str(n) for n in range(1, 11)], steps)), v=wizard.act_validate, s=wizard.act_status)
+    assert done == ["10", "1", "s", "v"]
+    assert "  [9]  Run writer -> gates -> reviewer                                  (calls the API)" in printed
+    assert "  [10] Build the paper and the report" in printed and "  [v]  Any time: validate the current draft (gates only)" in printed
+    assert sum(row.startswith("Type one of: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, v, s, q") for row in printed) == 2
 
 
 DRAFT_EMPTY = "<!--\nHOW TO USE\n[WRITE: an example inside the comment]\n-->\n\n## Principal findings\n\n## Limitations\n"
@@ -5781,6 +6123,117 @@ def test_an_action_marker_left_in_a_draft_is_blocked(fresh):
     draft = "## Principal findings\n\nWe observed an association ({{F1}}). [WRITE: more] <!-- C1 -->\n"
     issues = run_gates(draft, p.ctx("discussion", table))
     assert any(i.gate == "structure" and "Action marker" in i.message and i.excerpt == "[WRITE: more]" for i in issues)
+
+
+def test_checklist_notes_what_in_a_starting_draft_will_not_work_as_meant(fresh):
+    fill_all(fresh)
+    draft = fresh / "inputs" / "discussion_draft.md"
+    draft.write_text("<!-- how to use -->\n\n## Principal findings\n\nFirst paragraph of mine.\nSecond line of it.\n\n"
+                     "[KEEP]\n\n## Conclusion:\n\nKept text. [KEEP]\n\n[WRITE: the rest]\n", encoding="utf-8")
+    notes = preflight.draft_notes(fresh, "discussion")
+    assert notes == [
+        "13 of the 300 words allowed are yours already, 287 left for what is still to write",    # headings count too
+        "1 [KEEP] on a line of its own marks nothing: put [KEEP] at the end of each paragraph to keep",
+        "not a heading of paper.yaml: 'Conclusion:'",
+    ]
+    shown = preflight.render(preflight.check_inputs(fresh))
+    assert "the model starts from it\n" in shown and "note: 1 [KEEP] on a line of its own marks nothing" in shown
+
+    draft.write_text("## Principal findings\n\nFirst paragraph of mine. [KEEP]\n\n## Conclusion\n\n"
+                     + " ".join(["word"] * 300) + "\n", encoding="utf-8")
+    assert preflight.draft_notes(fresh, "discussion") == ["your own text has 307 words, the limit is 300"]
+    draft.write_text("## Principal findings\n", encoding="utf-8")                  # headings only: nothing to note
+    assert preflight.draft_notes(fresh, "discussion") == []
+    assert "note:" not in preflight.render(preflight.check_inputs(fresh))
+
+
+def too_long(system, user, schema):
+    """The stand-in model, but every draft is far over the word limit."""
+    answer = dryrun.stand_in(system, user, schema)
+    if schema.__name__ == "Draft":
+        answer = answer.model_copy(update={"markdown": answer.markdown + "\n\n" + " ".join(["extra"] * 400) + "\n"})
+    return answer
+
+
+def escalated(fresh):
+    fill_all(fresh)
+    agents.LLM = too_long
+    p = orchestrator.Project(fresh)
+    orchestrator.plan(p, "discussion")
+    assert orchestrator.approve(p, "discussion") == []
+    assert orchestrator.run_section(p, "discussion") == "ESCALATED"
+    return lambda: orchestrator.Project(fresh).status()["discussion"]
+
+
+def test_menu_can_force_a_build_and_accept_a_draft_by_force(fresh):
+    now = escalated(fresh)
+    paper, final = fresh / "build" / "paper.md", fresh / "drafts" / "discussion.md"
+
+    ui, printed = scripted(["n"])                                  # 10: blocked, and you say no
+    wizard.act_build(ui, fresh)
+    assert sum("No finished draft for section 'discussion'" in row for row in printed) == 1
+    assert "extra extra" not in paper.read_text(encoding="utf-8")
+
+    ui, printed = scripted(["y"])                                  # 10: build anyway, the latest round goes in
+    wizard.act_build(ui, fresh)
+    assert any("its latest draft drafts/discussion.r3.md was used" in row for row in printed)
+    assert any("Forced build:" in row for row in printed)
+    assert "extra extra" in paper.read_text(encoding="utf-8") and now() == "ESCALATED" and not final.exists()
+
+    ui, printed = scripted(["n"])                                  # v: the problems, then the question; you say no
+    wizard.act_validate(ui, fresh)
+    assert printed[0] == "Checked: drafts/discussion.r3.md" and any("Too long:" in row for row in printed)
+    assert now() == "ESCALATED" and not final.exists()
+
+    ui, printed = scripted(["y"])                                  # v: accept it as it is
+    wizard.act_validate(ui, fresh)
+    assert now() == "FORCED" and final.exists()
+    assert any(row == "discussion: FORCED -> drafts/discussion.md" for row in printed)
+
+    ui, printed = scripted([])                                     # 10: no question any more
+    wizard.act_build(ui, fresh)
+    report = (fresh / "build" / "report.md").read_text(encoding="utf-8")
+    assert "- discussion: FORCED (accepted by you, " in report and "- [forced] discussion / structure: Too long:" in report
+    assert any("discussion: accepted by you (FORCED)" in row for row in printed) and "  ok" not in printed
+    assert "extra extra" in paper.read_text(encoding="utf-8")
+
+    ui, printed = scripted([])                                     # v: already accepted, so nothing is asked
+    wizard.act_validate(ui, fresh)
+    assert printed[0] == "Checked: drafts/discussion.md" and any("already accepted by you" in row for row in printed)
+
+
+def test_menu_does_not_offer_to_force_a_section_that_passed(fresh):
+    fill_all(fresh)
+    agents.LLM = dryrun.stand_in
+    p = orchestrator.Project(fresh)
+    orchestrator.plan(p, "discussion")
+    orchestrator.approve(p, "discussion")
+    assert orchestrator.run_section(p, "discussion") == "DONE"
+    for action in (wizard.act_validate, wizard.act_build):
+        ui, printed = scripted([])                                 # a question would fail here: there is no answer
+        action(ui, fresh)
+    assert orchestrator.Project(fresh).status()["discussion"] == "DONE"
+
+
+def test_cli_force_flags(fresh, capsys):
+    now = escalated(fresh)
+    root = ["--root", str(fresh)]
+    assert main(root + ["build"]) == 1 and "No finished draft" in capsys.readouterr().out
+    assert main(root + ["build", "--force"]) == 0
+    assert "drafts/discussion.r3.md was used" in capsys.readouterr().out and now() == "ESCALATED"
+    assert main(root + ["validate", "discussion"]) == 1 and now() == "ESCALATED"
+    capsys.readouterr()
+    assert main(root + ["validate", "discussion", "--force", "--json"]) == 0 and now() == "FORCED"
+    out, err = capsys.readouterr()
+    assert json.loads(out)[0]["gate"] and "discussion: FORCED -> " in err      # the JSON stays clean
+    assert main(root + ["build"]) == 0
+    out = capsys.readouterr().out
+    assert "discussion: accepted by you (FORCED)" in out and "\nok\n" not in out
+    assert main(root + ["status"]) == 0 and "discussion: FORCED" in capsys.readouterr().out
+    (fresh / "drafts" / "discussion.md").unlink()
+    (fresh / "drafts" / "own.md").write_text("## Principal findings\n\nMy own text.\n", encoding="utf-8")
+    assert main(root + ["validate", "discussion", "--file", str(fresh / "drafts" / "own.md"), "--force"]) == 0
+    assert (fresh / "drafts" / "discussion.md").read_text(encoding="utf-8").endswith("My own text.\n")
 
 '''
 
@@ -7384,8 +7837,8 @@ def test_keys_and_entries_for_new_references(project):
 def test_menu_entry_searches_reviews_and_carries_over(project, monkeypatch):
     monkeypatch.setattr(scholar, "search", fake_search([]))
     agents.LLM = model()
-    assert "e" in wizard.MENU and set(wizard.MENU) == set(wizard.ACTIONS) | {"q"}
-    feed, printed = iter(["x", "y"]), []                                       # search, and yes to the API call
+    assert wizard.ACTIONS["7"] is wizard.act_evidence and set(wizard.MENU) == set(wizard.ACTIONS) | {"q"}
+    feed, printed = iter(["x", "", "y"]), []                 # search, Enter for all claims, and yes to the API call
     ui = wizard.UI(ask=lambda prompt="": next(feed), out=lambda text="": printed.append(str(text)), color=False)
     wizard.act_evidence(ui, project)
     assert any("8 paper(s) and 2 other interpretation(s) for 2 claim(s)" in row for row in printed)
@@ -7400,6 +7853,112 @@ def test_menu_entry_searches_reviews_and_carries_over(project, monkeypatch):
     shown = []
     wizard.show_claims(wizard.UI(out=shown.append, color=False), table)
     assert any("added by the evidence search" in row for row in shown)
+
+
+def note_mark(root, claim_id, mark):
+    """What the planner does when it builds the table: it notes which mark of the starting draft a claim comes from."""
+    p = orchestrator.Project(root)
+    table = p.load_claims("discussion")
+    next(c for c in table.claims if c.id == claim_id).draft_mark = mark
+    p.save_claims(table)
+
+
+def test_a_search_can_cover_named_claims_or_only_the_parts_to_write_and_keeps_the_rest(project, monkeypatch, capsys):
+    queries = []
+    searched(project, monkeypatch, queries)                                   # everything: C1 and C2
+    evidence.decide(project, "discussion", ["E1"], "accepted")
+    full = stored(project)
+    assert [f["claim_id"] for f in full["findings"]] == ["C1", "C2"]
+
+    queries.clear()
+    said = []
+    got = evidence.search(project, "discussion", say=said.append, only=["c2"])    # one claim, named
+    assert got["claims"] == ["C2"] and "evidence: 1 of 2 claim(s) are searched: C2" in said
+    assert len(queries) == 3 and "sleep duration memory adolescents" not in queries    # C1 was not searched again
+    after = stored(project)
+    assert [f["claim_id"] for f in after["findings"]] == ["C1", "C2"]
+    assert after["findings"][0] == full["findings"][0]                        # C1 as it was, your decision included
+
+    with pytest.raises(ValueError, match="No such claim to search for: C3, C9"):
+        evidence.search(project, "discussion", only=["C9", "C3"])              # C3 is ASSUMED: not searchable
+    with pytest.raises(ValueError, match="plan the section again"):
+        evidence.search(project, "discussion", only="to-write")                # the table notes no mark yet
+    root = ["--root", str(project), "evidence"]
+    assert main(root + ["search", "discussion", "--to-write"]) == 1
+    assert "is noted as coming from a [WRITE: ...] or [CHANGE: ...] part" in capsys.readouterr().out
+    assert stored(project) == after                                           # a refused search changes nothing
+
+    note_mark(project, "C2", "WRITE")
+    queries.clear()
+    assert main(root + ["search", "discussion", "--to-write"]) == 0
+    assert "1 of 2 claim(s) are searched: C2" in capsys.readouterr().out
+    assert main(root + ["search", "discussion", "C1"]) == 0
+    assert "1 of 2 claim(s) are searched: C1" in capsys.readouterr().out
+    assert main(root + ["search", "discussion", "C1", "--to-write"]) == 1
+    assert "Use --to-write or claim ids, not both." in capsys.readouterr().out
+    assert [f["claim_id"] for f in stored(project)["findings"]] == ["C1", "C2"]
+    assert stored(project)["findings"][0]["papers"][0]["decision"] == "accepted"      # E1 is still accepted
+
+
+def test_all_checked_papers_can_be_accepted_at_once(project, monkeypatch, capsys):
+    searched(project, monkeypatch)
+    evidence.decide(project, "discussion", ["E2"], "rejected")
+    root = ["--root", str(project), "evidence"]
+    assert main(root + ["accept", "discussion"]) == 1
+    assert "Or accept all papers at once: paperkit evidence accept discussion --all" in capsys.readouterr().out
+    assert main(root + ["accept", "discussion", "E1", "--all"]) == 1
+    assert "Use --all or suggestion ids, not both." in capsys.readouterr().out
+
+    assert main(root + ["accept", "discussion", "--all", "--add-to-library"]) == 0
+    out = capsys.readouterr().out
+    assert "3 paper(s) accepted: every paper without a decision whose label was checked against its abstract." in out
+    assert "Left for you to decide one by one: 4 paper(s) with an unclear label or no abstract, 2 other interpretation(s)" in out
+    assert "New claims in the claim table:" in out
+    findings = stored(project)["findings"]
+    for row in (r for f in findings for r in f["papers"]):
+        if row["id"] == "E2":
+            assert row["decision"] == "rejected"                              # your own decision stays
+        elif row["stance"] in ("supports", "contradicts", "mixed"):
+            assert row["decision"] == "accepted"
+        else:
+            assert row["stance"] in ("unclear", "not screened") and row["decision"] == ""
+    assert all(a["decision"] == "" for f in findings for a in f["alternatives"])      # interpretations are never bulk-accepted
+    table = orchestrator.Project(project).load_claims("discussion")
+    assert table.approved is False and not blocking(check_claims(table, FACTS, set(zotero.load_bib(project / "refs" / "library.bib"))))
+
+    assert main(root + ["accept", "discussion", "--all"]) == 0                # a second time adds nothing
+    assert "0 paper(s) accepted" in capsys.readouterr().out
+    assert len(orchestrator.Project(project).load_claims("discussion").claims) == len(table.claims)
+
+
+def test_menu_offers_the_parts_to_write_and_accepting_all_papers(project, monkeypatch):
+    monkeypatch.setattr(scholar, "search", fake_search([]))
+    agents.LLM = model()
+    note_mark(project, "C2", "CHANGE")
+    answers, printed = [], []
+    ui = wizard.UI(ask=lambda prompt="": answers.pop(0), out=lambda text="": printed.append(str(text)), color=False)
+
+    answers[:] = ["x", "", "y"]                    # search; Enter takes the default, now the marked part; yes to the API call
+    wizard.act_evidence(ui, project)
+    assert "  [w] only the parts of your draft marked [WRITE] or [CHANGE]: 1 claim(s), C2" in printed
+    assert "evidence: 1 of 2 claim(s) are searched: C2" in printed and not answers
+
+    answers[:] = ["x", "c", "c1", "y"]             # claims you name
+    wizard.act_evidence(ui, project)
+    assert "evidence: 1 of 2 claim(s) are searched: C1" in printed and not answers
+
+    answers[:] = ["x", "b"]                        # back: no API question, nothing is searched
+    before = stored(project)
+    wizard.act_evidence(ui, project)
+    assert stored(project) == before and not answers
+
+    answers[:] = ["y"]                             # accept all papers at once
+    printed.clear()
+    wizard.act_evidence(ui, project)
+    assert any("4 paper(s) accepted" in row for row in printed)
+    shown = []
+    wizard.show_claims(wizard.UI(out=shown.append, color=False), orchestrator.Project(project).load_claims("discussion"))
+    assert any("from your draft: [CHANGE]" in row for row in shown)
 '''
 
 
@@ -7467,6 +8026,17 @@ def setup_repository_files(root: Path) -> None:
         print("skip    ../.gitignore")
 
 
+README_MARK = "Written by scaffold.py"     # in the first line of the README
+OLD_READMES = ("# paperkit\n\nWrites the sections of a scientific paper",     # how earlier versions began,
+               "# paperkit\n\nA framework for writing a paper from finished")  # before the mark was added
+
+
+def scaffold_readme(path: Path) -> bool:
+    """True if this README came from scaffold.py, now or in an earlier version. Any other README is yours."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    return README_MARK in text or text.startswith(OLD_READMES)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if "--git" in args:
@@ -7480,19 +8050,36 @@ def main(argv: list[str] | None = None) -> int:
         folder = root / rel
         folder.mkdir(parents=True, exist_ok=True)
         (folder / ".gitkeep").touch()
+    repo = root.resolve().parent
+    readme_above = repo not in (Path.home(), Path(repo.anchor))      # as for .env: never into the home folder
     for rel, content in FILES.items():
-        path = root / rel
+        above = rel == "README.md" and readme_above      # the README belongs to the repository: next to setup.sh
+        path = (repo if above else root) / rel
+        shown = f"../{rel}" if above else rel
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.exists():
             is_code = rel.startswith(("src/", "tests/", "docs/")) or rel == "README.md"    # code and its documentation
-            if update_code and is_code and path.read_text(encoding="utf-8") != content[1:]:
+            if above and not scaffold_readme(path):
+                print(f"skip    {shown}: scaffold.py did not write it, so it is left as it is. "
+                      "Rename it if you want paperkit's README there.")
+            elif update_code and is_code and path.read_text(encoding="utf-8") != content[1:]:
                 path.write_text(content[1:], encoding="utf-8")
-                print(f"update  {rel}")
+                print(f"update  {shown}")
             else:
-                print(f"skip    {rel}")
+                print(f"skip    {shown}")
             continue
         path.write_text(content[1:], encoding="utf-8")   # [1:] drops the newline after the opening quotes
-        print(f"create  {rel}")
+        print(f"create  {shown}")
+
+    old = root / "README.md"                             # where the README was before it moved next to setup.sh
+    new = repo / "README.md"
+    if readme_above and old.exists() and new.exists() and scaffold_readme(old) and scaffold_readme(new):
+        if update_code:
+            old.unlink()
+            print("remove  README.md: it is now ../README.md, next to setup.sh")
+        else:
+            print(f"note    {root.name}/README.md is the old copy of ../README.md: delete it, "
+                  "or run UPDATE_CODE=1 bash setup.sh")
 
     setup_repository_files(root)
     print(f"\nDone: {root}\nNext: bash setup.sh in {root.resolve().parent} installs the packages "
