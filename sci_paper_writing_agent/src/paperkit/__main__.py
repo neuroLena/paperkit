@@ -159,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     if cmd == "status":
         status = p.status()
         for sec in p.spec.sections:
-            print(f"{sec.id}: {status.get(sec.id, 'NEW')}")
+            print(f"{sec.id}: {status.get(sec.id, 'NEW')}{build.own_note(root, sec.id)}")
         return 0
     if cmd == "plan":
         if not _inputs_ready(root, args.force):

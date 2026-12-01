@@ -8,7 +8,7 @@ import stat
 
 import pytest
 
-from paperkit import agents, dryrun, env, extract, orchestrator, preflight, wizard
+from paperkit import agents, build, dryrun, env, extract, orchestrator, preflight, sections, wizard
 from paperkit.__main__ import main
 from paperkit.schemas import Claim, ClaimTable
 from paperkit.validators import blocking, check_claims, run_gates
@@ -498,18 +498,18 @@ def spy_on_prompts(seen):
 
 
 def test_default_draft_file_counts_as_empty_and_is_not_sent(fresh):
-    path = fresh / "inputs" / "discussion_draft.md"
+    path = fresh / "inputs" / "discussion.md"
     path.write_text(DRAFT_EMPTY, encoding="utf-8")
-    check = next(c for c in preflight.check_inputs(fresh) if c.key == "discussion_draft")
+    check = next(c for c in preflight.check_inputs(fresh) if c.key == "discussion")
     assert not check.ok and "written from scratch" in check.detail and check.level == "optional"
     assert orchestrator.Project(fresh).draft("discussion") == ""
 
 
 def test_the_starting_draft_reaches_planner_and_writer_without_its_comment(fresh):
     fill_all(fresh)
-    (fresh / "inputs" / "discussion_draft.md").write_text(DRAFT_REAL, encoding="utf-8")
-    check = next(c for c in preflight.check_inputs(fresh) if c.key == "discussion_draft")
-    assert check.ok and "starts from it" in check.detail
+    (fresh / "inputs" / "discussion.md").write_text(DRAFT_REAL, encoding="utf-8")
+    check = next(c for c in preflight.check_inputs(fresh) if c.key == "discussion")
+    assert check.ok and check.path == "inputs/discussion.md" and "3 line(s) of your own" in check.detail
     seen = []
     agents.LLM = spy_on_prompts(seen)
     p = orchestrator.Project(fresh)
@@ -541,7 +541,7 @@ def test_an_action_marker_left_in_a_draft_is_blocked(fresh):
 
 def test_checklist_notes_what_in_a_starting_draft_will_not_work_as_meant(fresh):
     fill_all(fresh)
-    draft = fresh / "inputs" / "discussion_draft.md"
+    draft = fresh / "inputs" / "discussion.md"
     draft.write_text("<!-- how to use -->\n\n## Principal findings\n\nFirst paragraph of mine.\nSecond line of it.\n\n"
                      "[KEEP]\n\n## Conclusion:\n\nKept text. [KEEP]\n\n[WRITE: the rest]\n", encoding="utf-8")
     notes = preflight.draft_notes(fresh, "discussion")
@@ -551,14 +551,115 @@ def test_checklist_notes_what_in_a_starting_draft_will_not_work_as_meant(fresh):
         "not a heading of paper.yaml: 'Conclusion:'",
     ]
     shown = preflight.render(preflight.check_inputs(fresh))
-    assert "the model starts from it\n" in shown and "note: 1 [KEEP] on a line of its own marks nothing" in shown
+    assert "line(s) of your own\n" in shown and "note: 1 [KEEP] on a line of its own marks nothing" in shown
 
     draft.write_text("## Principal findings\n\nFirst paragraph of mine. [KEEP]\n\n## Conclusion\n\n"
                      + " ".join(["word"] * 300) + "\n", encoding="utf-8")
-    assert preflight.draft_notes(fresh, "discussion") == ["your own text has 307 words, the limit is 300"]
+    assert preflight.draft_notes(fresh, "discussion") == [
+        "no [WRITE] or [CHANGE] mark: the build uses this text as it is, unless you run the writing steps for this section",
+        "your own text has 307 words, the limit is 300"]
     draft.write_text("## Principal findings\n", encoding="utf-8")                  # headings only: nothing to note
     assert preflight.draft_notes(fresh, "discussion") == []
     assert "note:" not in preflight.render(preflight.check_inputs(fresh))
+
+
+OWN_TEXT = ("<!--\nHOW TO USE\n-->\n\n# My discussion\n\n## Principal findings\n\n"
+            "We found r = 0.31 in 412 people (Smith et al., 2020). [KEEP]\n\n"
+            "This agrees with earlier work [@smith2020] and with [@nobody1999].\n\n[KEEP]\n\n"
+            "## Limitations\n\nThe design was cross-sectional. [KEEP]\n")
+NOT_FINISHED = ["No finished draft for section 'discussion'"]
+
+
+def no_model(system, user, schema):
+    raise AssertionError("no model may be called for your own text")
+
+
+def test_the_build_uses_your_own_text_when_nothing_is_left_to_the_model(fresh, capsys):
+    fill_all(fresh)
+    agents.LLM = no_model
+    own, drafts = fresh / "inputs" / "discussion.md", fresh / "drafts"
+    p = orchestrator.Project(fresh)
+    built = lambda: build.assemble(fresh, p.spec, p.facts)
+
+    assert not sections.uses_own_text(fresh, "discussion")                 # the file as the scaffold leaves it
+    assert [i.message for i in built()[1]] == NOT_FINISHED
+    own.write_text(OWN_TEXT + "\n[WRITE: a conclusion]\n", encoding="utf-8")    # a part is left to the model
+    assert sections.own_text(fresh, "discussion") == "" and [i.message for i in built()[1]] == NOT_FINISHED
+
+    own.write_text(OWN_TEXT, encoding="utf-8")                             # finished text, nothing for the model
+    assert sections.uses_own_text(fresh, "discussion")
+    paper, issues = built()
+    text = paper.read_text(encoding="utf-8")
+    assert ("# Discussion\n\n## Principal findings\n\nWe found r = 0.31 in 412 people (Smith et al., 2020).\n\n"
+            "This agrees with earlier work [@smith2020] and with [@nobody1999].\n\n## Limitations") in text
+    assert "[KEEP]" not in text and "HOW TO USE" not in text and "My discussion" not in text
+    where = "discussion (inputs/discussion.md): "
+    assert [(i.severity, i.message) for i in issues] == [                  # the typed numbers are not a problem
+        ("blocking", where + "Missing required heading: ## Conclusion"),
+        ("blocking", where + "Citation key not in library.bib: nobody1999"),
+        ("warning", where + "1 citation(s) typed by hand. They will not be in the reference list: only [@key] citations are")]
+    assert orchestrator.validate(p, "discussion") == issues
+    assert orchestrator.force(p, "discussion")[0] is None                  # there is no draft to accept
+    report = build.report(fresh, p.spec, p.status(), issues).read_text(encoding="utf-8")
+    assert "- discussion: NEW (your own text from inputs/discussion.md, used as it is)" in report
+    assert "- [blocking] build: discussion (inputs/discussion.md): Missing required heading: ## Conclusion" in report
+
+    root = ["--root", str(fresh)]
+    assert main(root + ["build"]) == 1                                     # the checks stop the build ...
+    assert main(root + ["build", "--force"]) == 0                          # ... unless it is forced
+    assert main(root + ["status"]) == 0
+    assert "discussion: NEW (your own text from inputs/discussion.md, used as it is)" in capsys.readouterr().out
+    own.write_text(OWN_TEXT.replace(" and with [@nobody1999]", "") + "\n## Conclusion\n\nDone.\n", encoding="utf-8")
+    assert main(root + ["build"]) == 0                                     # fixed in the file: only the warning is left
+    assert "citation(s) typed by hand" in capsys.readouterr().out
+    assert "note: no [WRITE] or [CHANGE] mark: the build uses this text as it is" in preflight.render(preflight.check_inputs(fresh))
+
+    drafts.mkdir(exist_ok=True)                                            # the pipeline starts writing the section:
+    (drafts / "discussion.r1.md").write_text("A first round.\n", encoding="utf-8")
+    assert not sections.uses_own_text(fresh, "discussion")                 # from now on the produced draft counts, as before
+    assert [i.message for i in built()[1]] == NOT_FINISHED
+    (drafts / "discussion.md").write_text("## Principal findings\n\nProduced text. <!-- C1 -->\n", encoding="utf-8")
+    text = built()[0].read_text(encoding="utf-8")
+    assert "Produced text." in text and "We found r = 0.31" not in text
+    assert preflight.draft_notes(fresh, "discussion")[0].startswith("the pipeline has written this section")
+    assert "used as it is" not in build.report(fresh, p.spec, p.status(), []).read_text(encoding="utf-8")
+
+
+def test_the_introduction_file_serves_its_own_section_and_the_discussion(fresh):
+    (fresh / "paper.yaml").write_text(SPEC_TWO, encoding="utf-8")
+    fill_all(fresh)
+    intro = fresh / "inputs" / "introduction.md"
+    intro.write_text("<!--\nHOW TO USE\n-->\n\n# Introduction\n\n## Background\n\n" + LONG + " [KEEP]\n\n"
+                     "## Aim\n\nWe set one aim. [KEEP]\n", encoding="utf-8")
+    p = orchestrator.Project(fresh)
+    assert p.draft("introduction").startswith("## Background") and p.draft("introduction").count("[KEEP]") == 2
+    for sec_id in ("introduction", "discussion"):                          # both read your text, without marks
+        assert p.introduction(sec_id).endswith("We set one aim.") and "[KEEP]" not in p.introduction(sec_id)
+        assert "HOW TO USE" not in p.introduction(sec_id) and "# Introduction" not in p.introduction(sec_id)
+
+    rows = [c for c in preflight.check_inputs(fresh) if c.path == "inputs/introduction.md"]
+    assert len(rows) == 1 and rows[0].ok and rows[0].level == "required"   # one row, with the note on what the build does
+    assert "note: no [WRITE] or [CHANGE] mark: the build uses this text as it is" in rows[0].detail
+    paper, issues = build.assemble(fresh, p.spec, p.facts)                 # the Introduction goes in; the Discussion is missing
+    assert "# Introduction\n\n## Background" in paper.read_text(encoding="utf-8")
+    assert [i.message for i in issues if "introduction" not in i.message] == NOT_FINISHED
+
+    seen = []
+    agents.LLM = spy_on_prompts(seen)
+    orchestrator.plan(p, "discussion")
+    assert "<introduction_notes>\n## Background" in seen[-1][1] and "We set one aim." in seen[-1][1]
+    (fresh / "drafts").mkdir(exist_ok=True)                                # the pipeline has written the Introduction:
+    (fresh / "drafts" / "introduction.md").write_text("## Aim\n\nThe produced aim. <!-- C1 -->\n", encoding="utf-8")
+    assert p.introduction("discussion") == "## Aim\n\nThe produced aim."  # the Discussion answers what is in the paper
+    assert p.introduction("introduction").endswith("We set one aim.")      # its own planner still starts from your file
+
+
+def test_an_old_draft_file_is_pointed_out_and_no_longer_read(fresh):
+    fill_all(fresh)
+    (fresh / "inputs" / "discussion_draft.md").write_text("## Principal findings\n\nOld text of mine.\n", encoding="utf-8")
+    assert orchestrator.Project(fresh).draft("discussion") == ""
+    old = next(c for c in preflight.check_inputs(fresh) if c.key == "discussion_draft")
+    assert not old.ok and old.detail == "no longer read: move its text into inputs/discussion.md"
 
 
 def too_long(system, user, schema):

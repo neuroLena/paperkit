@@ -15,23 +15,12 @@ from pathlib import Path
 
 import yaml
 
-from . import agents, zotero
+from . import agents, sections, zotero
 from .ingestion import rules_ingest
 from .schemas import PaperSpec
+from .sections import BULLET, HTML_COMMENT, TEMPLATE_LINES, content_lines     # one definition, in sections.py
 
 MIN_WORDS = 30   # below this, a Methods or Results file counts as not filled in
-
-# Lines the scaffold writes into the input files. They do not count as content.
-TEMPLATE_LINES = {
-    "paste the full methods section here, as it appears in the manuscript.",
-    "paste the full results section here: text, tables and figure captions.",
-    "three to five points the paper must get across. one per line.",
-    "known limitations and assumptions: design, sample, missing data, unmeasured factors,",
-    "and which model assumptions were tested and which were not.",
-    "your notes for the introduction: what is known, what is not known, and what this study set out to do.",
-}
-BULLET = re.compile(r"^\s*(?:[-*+]|\d+[.)])(?:\s+|$)")
-HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 DEFAULT_TITLE = "Working title"
 
 
@@ -44,18 +33,6 @@ class Check:
     ok: bool
     detail: str         # what was found
     hint: str = ""      # what to put there
-
-
-def content_lines(path: Path) -> list[str]:
-    """Lines that carry content: no headings, no scaffold placeholders, no empty bullets."""
-    if not path.is_file():
-        return []
-    out = []
-    for line in HTML_COMMENT.sub("", path.read_text(encoding="utf-8")).splitlines():
-        text = BULLET.sub("", line).strip()
-        if text and not text.startswith("#") and text.lower() not in TEMPLATE_LINES:
-            out.append(text)
-    return out
 
 
 def read_facts_csv(path: Path) -> list[dict]:
@@ -96,24 +73,33 @@ def _section_ids(root: Path) -> list[str]:
 
 
 def draft_notes(root: Path, sec_id: str) -> list[str]:
-    """What in inputs/<section>_draft.md will not work the way its author probably meant. Counting only, no model."""
+    """What the author should know about inputs/<section>.md: what the build does with it, and what in it
+    will not work the way its author probably meant. Counting only, no model."""
     from . import shorten
-    from .validators.common import COMMENT, headings, paragraphs, short
+    from .validators.common import headings, paragraphs, short
 
     try:
-        text = COMMENT.sub("", (root / "inputs" / f"{sec_id}_draft.md").read_text(encoding="utf-8"))
+        text = sections.text(root, sec_id)
         raw = yaml.safe_load((root / "paper.yaml").read_text(encoding="utf-8")) or {}
         sec = next(s for s in raw.get("sections", []) if isinstance(s, dict) and s.get("id") == sec_id)
         limit = int(sec.get("max_words") or 0)
     except Exception:
         return []
-    if not any(row.strip() and not row.lstrip().startswith("#") for row in text.splitlines()):
-        return []                                            # headings only: the section is written from scratch
+    if not text:
+        return []                                            # nothing of yours in it: the section is written from scratch
     notes = []
+    for_model = bool(sections.FOR_MODEL.search(text))
+    if not for_model and sections.written(root, sec_id):
+        notes.append(f"the pipeline has written this section, so the build uses its draft in drafts/, not this file. "
+                     f"To use this text as it is, delete drafts/{sec_id}*.md")
+    elif not for_model:
+        notes.append("no [WRITE] or [CHANGE] mark: the build uses this text as it is, "
+                     "unless you run the writing steps for this section")
     own = shorten.own_words(text)
-    if limit and own:
-        notes.append(f"{own} of the {limit} words allowed are yours already, {limit - own} left for what is still to write"
-                     if own < limit else f"your own text has {own} words, the limit is {limit}")
+    if limit and own >= limit:
+        notes.append(f"your own text has {own} words, the limit is {limit}")
+    elif limit and own and for_model:
+        notes.append(f"{own} of the {limit} words allowed are yours already, {limit - own} left for what is still to write")
     alone = sum(1 for block, _ in paragraphs(text) if shorten.KEEP in block and not shorten.MARKS.sub("", block).strip())
     if alone:
         notes.append(f"{alone} [KEEP] on a line of its own marks nothing: put [KEEP] at the end of each paragraph to keep")
@@ -217,8 +203,9 @@ def check_inputs(root: str | Path) -> list[Check]:
     ]
     if _has_section(root, "introduction"):
         checks.insert(len(checks) - 1, _text_check(
-            root, "introduction", "inputs/introduction.md", "Introduction notes",
-            "background, knowledge gap and aim, in your own words (needs the introduction section in paper.yaml)"))
+            root, "introduction", "inputs/introduction.md", "Introduction",
+            "your Introduction: notes, a draft with marks, or the finished text "
+            "(needs the introduction section in paper.yaml)"))
     entries = len(zotero.load_bib(root / "refs" / "library.bib"))
     checks.append(Check("bib", "refs/library.bib", "Reference library", "recommended", entries > 0,
                         f"{entries} reference(s)" if entries else "no references: nothing can be cited",
@@ -242,15 +229,21 @@ def check_inputs(root: str | Path) -> list[Check]:
                   + (f", {found['conflicts']} contradiction(s) to settle" if found["conflicts"] else ""))
         checks.append(Check("guides", ".writing_guides/", "Writing guides", "optional", found["approved"] > 0, detail,
                             "the journal's guide for authors and reporting guidelines, as PDF; then `paperkit rules extract`"))
-    for sec_id in _section_ids(root):
-        draft = root / "inputs" / f"{sec_id}_draft.md"
-        if draft.is_file():
-            lines = len(content_lines(draft))
-            notes = "".join(f"\n{' ' * 12}note: {note}" for note in draft_notes(root, sec_id)) if lines else ""
-            checks.append(Check(f"{sec_id}_draft", f"inputs/{sec_id}_draft.md", f"{sec_id.capitalize()} draft", "optional",
-                                lines > 0,
-                                (f"{lines} line(s): the model starts from it" if lines else "empty: written from scratch") + notes,
-                                "your own draft, with [KEEP], [CHANGE: ...] and [WRITE: ...] marks"))
+    listed = {check.path: check for check in checks}
+    for sec_id in _section_ids(root):                        # the author's file of each section: inputs/<section>.md
+        rel, file = f"inputs/{sec_id}.md", sections.path(root, sec_id)
+        notes = "".join(f"\n{' ' * 12}note: {note}" for note in draft_notes(root, sec_id))
+        if rel in listed:                                    # introduction, methods, results: the row is there already
+            listed[rel].detail += notes
+        elif file.is_file():
+            lines = len(content_lines(file))
+            checks.append(Check(sec_id, rel, f"{sec_id.capitalize()} text", "optional", lines > 0,
+                                (f"{lines} line(s) of your own" if lines else "empty: written from scratch") + notes,
+                                "your own text for this section, with optional [KEEP], [CHANGE: ...] and [WRITE: ...] marks"))
+        old = root / "inputs" / f"{sec_id}_draft.md"         # the file name of earlier versions
+        if content_lines(old):
+            checks.append(Check(f"{sec_id}_draft", f"inputs/{sec_id}_draft.md", "Old draft file", "optional", False,
+                                f"no longer read: move its text into inputs/{sec_id}.md", ""))
     if (root / "inputs" / "tables").is_dir():
         tables = _count(root / "inputs" / "tables", ("*.csv", "*.tsv"))
         checks.append(Check("tables", "inputs/tables/", "Result tables", "optional", tables > 0,

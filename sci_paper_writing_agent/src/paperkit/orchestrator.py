@@ -12,7 +12,7 @@ from pathlib import Path
 
 import yaml
 
-from . import agents, build, facts, wiki, zotero
+from . import agents, build, facts, sections, wiki, zotero
 from .ingestion import rules_ingest
 from .schemas import ClaimTable, Issue, PaperSpec
 from .validators import GateContext, blocking, check_claims, run_gates
@@ -44,12 +44,22 @@ class Project:
         return path.read_text(encoding="utf-8") if path.exists() else ""
 
     def draft(self, sec_id: str) -> str:
-        """The author's own starting draft, inputs/<section>_draft.md, without its explanatory comment.
+        """The author's own text for a section, inputs/<section>.md, without its explanatory comment.
 
-        Empty when the file holds nothing but headings, so the default file changes nothing.
+        The planner and the writer start from it. Empty when the file holds nothing of the author's, so the
+        default file changes nothing.
         """
-        text = COMMENT.sub("", self.inp(f"{sec_id}_draft")).strip()
-        return text if any(row.strip() and not row.lstrip().startswith("#") for row in text.splitlines()) else ""
+        return sections.text(self.root, sec_id)
+
+    def introduction(self, sec_id: str) -> str:
+        """The Introduction as the planner of a section should read it.
+
+        For the Introduction itself: the author's file. For a later section: the Introduction that will be in
+        the paper, which is the finished draft if the pipeline wrote one and the author's text otherwise.
+        """
+        if sec_id == "introduction":
+            return sections.without_marks(sections.text(self.root, "introduction"))
+        return sections.for_readers(self.root, "introduction")
 
     def claims_path(self, sec_id: str) -> Path:
         return self.root / "state" / "claims" / f"{sec_id}.json"
@@ -79,7 +89,7 @@ class Project:
                            facts=self.facts, bib_keys=set(self.bib), rules=self.rules(sec_id))
 
 
-MARKS = ("KEEP", "CHANGE", "WRITE")       # the marks of inputs/<section>_draft.md
+MARKS = ("KEEP", "CHANGE", "WRITE")       # the marks of inputs/<section>.md
 
 
 def draft_marks(starting_draft: str) -> set[str]:
@@ -124,7 +134,7 @@ def plan(p: Project, sec_id: str, say=_quiet) -> tuple[ClaimTable, list[Issue]]:
         started = time.monotonic()
         claims = agents.plan_claims(
             sec, design=p.spec.design, key_messages=p.inp("key_messages"), limitations=p.inp("limitations"),
-            methods=p.inp("methods"), results=p.inp("results"), introduction=p.inp("introduction"), fact_reg=p.facts,
+            methods=p.inp("methods"), results=p.inp("results"), introduction=p.introduction(sec_id), fact_reg=p.facts,
             starting_draft=p.draft(sec_id),
             library=zotero.library_listing(p.bib), wiki_index=wiki.index(p.root / "wiki"), issues=issues)
         present = draft_marks(p.draft(sec_id))
@@ -234,7 +244,12 @@ def run(p: Project, only: str | None = None, say=_quiet) -> dict[str, str]:
 
 
 def validate(p: Project, sec_id: str, path: Path | None = None) -> list[Issue]:
-    """Gates only, no model. Uses the finished draft by default, otherwise the latest round."""
+    """Gates only, no model. Uses the finished draft by default, otherwise the latest round.
+
+    A section that goes into the paper as the author's own text gets the checks the build runs on it.
+    """
+    if path is None and sections.uses_own_text(p.root, sec_id):
+        return build.own_issues(p.root, p.spec, p.spec.section(sec_id), sections.own_text(p.root, sec_id), p.facts)
     table = p.load_claims(sec_id)
     if table is None:
         return [Issue(gate="claims", message=f"No claim table for '{sec_id}'")]
@@ -282,6 +297,9 @@ def force(p: Project, sec_id: str, path: Path | None = None) -> tuple[Path | Non
     """
     p.spec.section(sec_id)                               # an unknown section is an error, as everywhere else
     final = p.root / "drafts" / f"{sec_id}.md"
+    if path is None and sections.uses_own_text(p.root, sec_id):
+        return None, [Issue(gate="structure", message=f"'{sec_id}' is your own text from inputs/{sec_id}.md: the build "
+                                                      f"uses it as it is, so there is no draft to accept")]
     path = Path(path) if path else build.latest_draft(p.root, sec_id)
     if path is None or not path.is_file():
         return None, [Issue(gate="structure", message=f"No draft for '{sec_id}'")]

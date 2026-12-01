@@ -16,6 +16,7 @@ The content of each file is below, in the FILES dictionary, under its own path.
 """
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -72,7 +73,9 @@ paperkit start
 | 9 | Write: writer, gates, reviewer | `paperkit run discussion` | Required | yes |
 | 10 | Build the paper and the report | `paperkit build` | Required | no |
 
-The shortest path is 1, 6, 8, 9, 10. Steps 6 to 9 are done once for each section in `paper.yaml`.
+The shortest path is 1, 6, 8, 9, 10. Steps 6 to 9 are done once for each section in `paper.yaml` that the model writes.
+
+A section you have already written needs none of steps 6 to 9. Put its text in `inputs/<section>.md` with no `[WRITE: ...]` or `[CHANGE: ...]` mark, and step 10 takes it into the paper as it is.
 
 At any time: `paperkit status` (menu `s`) shows where each section stands, `paperkit check` prints the input checklist, and `paperkit validate discussion` (menu `v`) runs the checks on the current draft without calling a model.
 Menu `v` and step 10 can also go on although something did not pass: see "Forcing" after step 10.
@@ -122,7 +125,7 @@ paperkit rules approve      # asks about each rule; or: paperkit rules approve R
 
 `paperkit plan discussion` builds `state/claims/discussion.json`: one row for each claim the section will make, with its category, its facts and its sources.
 
-If the section has a starting draft, the planner also notes on each claim which mark it comes from (`draft_mark`: KEEP, CHANGE or WRITE). Step 8 shows it as "from your draft: [WRITE]", and step 7 can search for those claims only.
+If `inputs/<section>.md` has text of yours, the planner also notes on each claim which mark it comes from (`draft_mark`: KEEP, CHANGE or WRITE). Step 8 shows it as "from your draft: [WRITE]", and step 7 can search for those claims only.
 
 ### 7. Search the literature (optional)
 
@@ -142,7 +145,7 @@ paperkit evidence apply discussion               # carries accepted suggestions 
 - The labels come from abstracts only: read a paper before you accept it.
 - An accepted paper must be in `refs/library.bib` before a claim can cite it. Papers that are not there are written to `refs/suggested.bib`: import that file into Zotero and run `apply` again. If Zotero does not write `library.bib`, use `--add-to-library`.
 - Accepted papers and interpretations become new claims. The claim table then loses its approval.
-- A narrower search (`--to-write`, or claim ids) leaves what was found for the other claims as it is. `--to-write` needs a claim table that was planned from a starting draft with `[WRITE: ...]` or `[CHANGE: ...]` marks.
+- A narrower search (`--to-write`, or claim ids) leaves what was found for the other claims as it is. `--to-write` needs a claim table that was planned from an `inputs/<section>.md` with `[WRITE: ...]` or `[CHANGE: ...]` marks.
 - `accept --all` takes every undecided paper labelled supports, contradicts or mixed, because code found the sentence behind those labels in the abstract. Papers with an unclear label or no abstract, and the other interpretations, stay for `review`: decide those one by one.
 
 ### 8. Read and approve the claim table (required)
@@ -165,7 +168,13 @@ Nothing is written from a table you have not approved.
 `paperkit build` joins the finished sections into `build/paper.md`, puts the numbers in, and writes `build/report.md`.
 
 - `build/paper.docx` is also made if pandoc is installed and nothing blocking is left.
-- A section in `paper.yaml` without a finished draft is reported as blocking. Remove a section from `paper.yaml` if you are not writing it.
+- Which text a section gets:
+  - the draft the pipeline produced, if step 9 has written one (`drafts/<section>.md`);
+  - otherwise your own text in `inputs/<section>.md`, as it is, if it has text and no `[WRITE: ...]` or `[CHANGE: ...]` mark. Only the `[KEEP]` marks, the header comment and a `# Title` line at the top are taken out.
+- Your own text is checked against `paper.yaml` and the library: required headings and their order, no other heading, the word limit, and every `[@key]`. A problem blocks the build until you fix the file or force the build. Citations typed as "(Author, year)" give a warning, because they do not reach the reference list. Typed numbers and the wording are not checked.
+- The report and `paperkit status` say "your own text from inputs/<section>.md, used as it is" for such a section. `paperkit check` says the same in a note under the file.
+- Once the pipeline has written a draft of a section, the build uses that draft. To go back to your own text, delete `drafts/<section>*.md`.
+- A section in `paper.yaml` with neither is reported as blocking. Remove a section from `paper.yaml` if it is not part of this paper.
 - For a draft over its word limit, the report says where to shorten it.
 
 ### Forcing: going on although something did not pass (optional)
@@ -189,8 +198,10 @@ Nothing that is already written changes by itself. A change takes effect when th
 
 | You changed | Run again |
 |---|---|
-| `inputs/<section>_draft.md`: wording, marks, or the file removed | 9, 10 |
-| `inputs/<section>_draft.md`: what the section says | 6, 8, 9, 10 |
+| `inputs/<section>.md`, for a section the model writes: wording or marks | 9, 10 |
+| `inputs/<section>.md`, for a section the model writes: what the section says | 6, 8, 9, 10 |
+| `inputs/<section>.md`, for a section that goes in as your own text | 10 |
+| `inputs/introduction.md`, when the Discussion is already planned | 6, 8, 9, 10 for the Discussion, if what the Introduction says has changed |
 | Methods, Results, key messages, limitations or introduction notes | 6, 8, 9, 10 |
 | `inputs/facts.csv`: a corrected value under the same id | `paperkit facts`, then 10 |
 | `inputs/facts.csv`: facts added or removed | `paperkit facts`, then 6, 8, 9, 10 |
@@ -216,10 +227,10 @@ Setup and the rules from the guides (step 5) never need repeating because of suc
 | `inputs/key_messages.md` | Three to five points the paper must get across, one per line | Required; step 4 can draft it |
 | `inputs/limitations.md` | Known limitations and untested assumptions, one per line | Required |
 | `inputs/facts.csv` | Every number the text may use: `id,text,source` | Required; step 4 can draft it |
-| `inputs/introduction.md` | Background, knowledge gap and aim, in your own words | Required only if `paper.yaml` has an `introduction` section |
+| `inputs/introduction.md` | Your Introduction: notes, a draft with marks, or the finished text | Required only if `paper.yaml` has an `introduction` section |
 | `.env` (in the `paperkit` folder, not in the project) | The key of your model provider | Required for every step that calls a model |
 | `refs/library.bib` | Your references, best as a Better BibTeX auto-export from Zotero | Recommended: without it nothing can be cited |
-| `inputs/<section>_draft.md` | Your own draft of a section, as a starting point | Optional |
+| `inputs/<section>.md` | Your own text for a section: a starting point for the model, or the finished section | Optional, except `introduction.md` |
 | `.writing_guides/` | Guides for step 5 | Optional |
 | `wiki/<citation key>.md` | One page per cited source: what it found, with quotes | Optional: the reviewer checks citations against these pages |
 | `.papers/`, `inputs/tables/` | Source PDFs and result tables | Not read by any command yet |
@@ -228,7 +239,8 @@ Notes on single inputs:
 
 - **`paper.yaml`:** `design: observational` bans causal wording; `experimental` allows it. `max_words` is enforced. `required_headings` must appear in that order. `number_whitelist` and `term_whitelist` list tokens the checks should leave alone.
 - **`inputs/facts.csv`:** the text never contains a typed number. Each number is a fact with an id, and the writer uses the id.
-- **`inputs/<section>_draft.md`:** leave it empty and the section is written from scratch. Or paste what you have and mark it: `[KEEP]` for final wording, `[CHANGE: what to change]`, and `[WRITE: what it covers]` on its own line where text is missing. The file's own header explains this. Put `[KEEP]` at the end of each paragraph you want kept, with an empty line between paragraphs: a `[KEEP]` on a line of its own marks nothing. One `[WRITE: ...]` line per paragraph, each saying what that paragraph covers, gives more than one general line. `paperkit check` notes how many of the allowed words your own text already uses, a `[KEEP]` that marks nothing, and headings that are not in `paper.yaml`.
+- **`inputs/<section>.md`** (`introduction.md`, `discussion.md`): the one file for your own text of a section. Leave it empty and the section is written from scratch. Paste a finished text with no `[WRITE: ...]` or `[CHANGE: ...]` mark and the build takes it as it is. Or paste what you have and mark it for the model: `[KEEP]` for final wording, `[CHANGE: what to change]`, and `[WRITE: what it covers]` on its own line where text is missing. The file's own header explains this. Put `[KEEP]` at the end of each paragraph you want kept, with an empty line between paragraphs: a `[KEEP]` on a line of its own marks nothing. One `[WRITE: ...]` line per paragraph, each saying what that paragraph covers, gives more than one general line. `paperkit check` notes how many of the allowed words your own text already uses, a `[KEEP]` that marks nothing, and headings that are not in `paper.yaml`.
+- **`inputs/introduction.md` and the Discussion:** the Discussion is planned against the Introduction that will be in the paper. That is the pipeline's finished draft of it if there is one, and your file otherwise. The Introduction never depends on the Discussion. A file named `inputs/<section>_draft.md` from an earlier version is no longer read; `setup.sh` renames it when the new name is free.
 - **`wiki/`:** step 7 writes a page for each paper you accept, from its abstract. Add what you find in the full text.
 
 ## What the checks enforce in a draft
@@ -240,7 +252,7 @@ Notes on single inputs:
 - Wording matches the claim category: OBSERVED, INFERRED, ASSUMED or SPECULATIVE.
 - No overstated wording, and no causal wording in an observational study.
 - A word that an approved writing rule bans is flagged. It blocks the draft if the rule is marked as required.
-- No `[KEEP]`, `[CHANGE: ...]` or `[WRITE: ...]` mark left over from your starting draft.
+- No `[KEEP]`, `[CHANGE: ...]` or `[WRITE: ...]` mark left over from your own text.
 
 ## Section statuses
 
@@ -303,7 +315,7 @@ Menu 2 can save the provider, the model and the key, and tests the connection.
 | `Answer was cut off: raise PAPERKIT_MAX_TOKENS` | Set `PAPERKIT_MAX_TOKENS=16000` (or 32000) in `.env` |
 | `HTTP 504`, or no answer from an NVIDIA model | Set `PAPERKIT_REASONING=low`. Run `paperkit ping`: if that fails too, the model is down or busy, so wait or put another model in `config/models.yaml` |
 | `Too long: N words, limit M`, section ESCALATED | Run `paperkit build` and read "Where to shorten" in `build/report.md`. Often the claim table has too many claims for the limit. To go on with the draft as it is, see "Forcing" |
-| `No finished draft for section 'x'` in the report | Write that section (steps 6 to 9), or remove it from `paper.yaml`. `paperkit build --force` builds with its latest draft |
+| `No finished draft for section 'x'` in the report | Write that section (steps 6 to 9), or put your finished text in `inputs/x.md` with no `[WRITE]` or `[CHANGE]` mark, or remove the section from `paper.yaml`. `paperkit build --force` builds with its latest draft |
 | Section is CLAIMS_INVALID | A claim names a fact id or citation key that does not exist. Correct `state/claims/<section>.json` |
 | Semantic Scholar is not answering | Put a free key in `.env` as `SEMANTIC_SCHOLAR_API_KEY`, then run the search again |
 | A step that failed half way | Run it again. Answers already received are saved in `.cache/` and are not asked for twice |
@@ -427,32 +439,46 @@ and which model assumptions were tested and which were not.
 # inputs/introduction.md
 # ----------------------------------------------------------------------------
 FILES['inputs/introduction.md'] = r'''
-# Introduction notes
+<!--
+HOW TO USE THIS FILE. This comment is never sent to the model.
 
-Your notes for the Introduction: what is known, what is not known, and what this study set out to do.
+Your Introduction, in any state: notes, a draft, or the finished text. Say what is known, what is not
+known, and what this study set out to do. The Discussion is planned against this file.
+
+Two ways to use it:
+  - The model writes the section: run plan, approve and write for it. It starts from what is here.
+  - Your text goes into the paper as it is: write the finished text here, use no [WRITE: ...] or
+    [CHANGE: ...] mark, and do not run the writing steps for this section. The build then takes this text.
+
+Citations as [@citekey], with keys from refs/library.bib. Separate paragraphs with an empty line.
+Marks, at the end of the paragraph they apply to:
+
+  [KEEP]                    the wording is final: keep it as it is
+  [CHANGE: what to change]  the text is there but must change
+  [WRITE: what it covers]   nothing is written yet: put this on its own line where the text goes
+
+Keep the headings the same as the required headings in paper.yaml.
+-->
 
 ## Background
 
-- 
-
 ## Knowledge gap
 
-- 
-
 ## Aim
-
-- 
 '''
 
 # ----------------------------------------------------------------------------
-# inputs/discussion_draft.md
+# inputs/discussion.md
 # ----------------------------------------------------------------------------
-FILES['inputs/discussion_draft.md'] = r'''
+FILES['inputs/discussion.md'] = r'''
 <!--
 HOW TO USE THIS FILE. This comment is never sent to the model.
 
 Optional. Leave the text below empty and the Discussion is written from scratch. Or paste what you
 already have, in any state, and the planner and the writer start from it.
+
+If the text here is finished, has no [WRITE: ...] or [CHANGE: ...] mark, and you do not run the writing
+steps for this section, the build takes it into the paper as it is.
 
 Write the text as it should read in the paper, with the two rules the checks enforce:
   - numbers as {{F1}}, {{F2}} ... (the ids in inputs/facts.csv), never as digits
@@ -1114,7 +1140,7 @@ from .. import shorten
 from ..schemas import Issue
 from .common import GateContext, headings, plain, short
 
-ACTION = re.compile(r"\[(?:WRITE|CHANGE)\b[^\]]*\]|\[KEEP\]")   # marks from inputs/<section>_draft.md
+ACTION = re.compile(r"\[(?:WRITE|CHANGE)\b[^\]]*\]|\[KEEP\]")   # marks from inputs/<section>.md
 
 
 def check(draft: str, ctx: GateContext) -> list[Issue]:
@@ -1448,6 +1474,105 @@ def lint(wiki_dir: Path, bib_keys: set[str]) -> list[Issue]:
 '''
 
 # ----------------------------------------------------------------------------
+# src/paperkit/sections.py
+# ----------------------------------------------------------------------------
+FILES['src/paperkit/sections.py'] = r'''
+"""The author's file for a section: inputs/<section>.md.
+
+One file per section holds whatever the author has: nothing, notes, a draft with marks, or the finished text.
+  - A [WRITE: ...] or [CHANGE: ...] mark leaves that part to the model: the section goes through plan,
+    approve and write, and the build uses the draft those steps produce.
+  - Text with no such mark can go into the paper as it is. The build takes it while the pipeline has
+    written nothing for the section. Once there is a draft in drafts/, the build uses the draft.
+Reading and counting only. No model is called here.
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+# Lines the scaffold writes into the input files. They do not count as content.
+TEMPLATE_LINES = {
+    "paste the full methods section here, as it appears in the manuscript.",
+    "paste the full results section here: text, tables and figure captions.",
+    "three to five points the paper must get across. one per line.",
+    "known limitations and assumptions: design, sample, missing data, unmeasured factors,",
+    "and which model assumptions were tested and which were not.",
+    "your notes for the introduction: what is known, what is not known, and what this study set out to do.",
+}
+BULLET = re.compile(r"^\s*(?:[-*+]|\d+[.)])(?:\s+|$)")
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
+MARKS = re.compile(r"\[(?:WRITE|CHANGE)\b[^\]]*\]|\[KEEP\]")     # every mark an author can put into the file
+FOR_MODEL = re.compile(r"\[(?:WRITE|CHANGE)\b")                   # the two marks that leave a part to the model
+TITLE = re.compile(r"\A#(?!#)[^\n]*\n?")                          # a first-level heading at the top: the file's own title
+
+
+def path(root: str | Path, sec_id: str) -> Path:
+    return Path(root) / "inputs" / f"{sec_id}.md"
+
+
+def content_lines(file: Path) -> list[str]:
+    """Lines that carry content: no headings, no scaffold placeholders, no empty bullets."""
+    if not file.is_file():
+        return []
+    out = []
+    for line in HTML_COMMENT.sub("", file.read_text(encoding="utf-8")).splitlines():
+        text = BULLET.sub("", line).strip()
+        if text and not text.startswith("#") and text.lower() not in TEMPLATE_LINES:
+            out.append(text)
+    return out
+
+
+def text(root: str | Path, sec_id: str) -> str:
+    """The author's text for a section as the planner and the writer get it. The marks stay.
+
+    Taken out: the explanatory comment, the file's own title line, the scaffold's placeholder lines and empty
+    bullets. Empty when nothing of the author's is in the file, so an untouched file changes nothing.
+    """
+    file = path(root, sec_id)
+    if not content_lines(file):
+        return ""
+    raw = TITLE.sub("", HTML_COMMENT.sub("", file.read_text(encoding="utf-8")).lstrip(), count=1)
+    rows = [row for row in raw.splitlines()
+            if row.strip().lower() not in TEMPLATE_LINES and not (BULLET.match(row) and not BULLET.sub("", row).strip())]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(row.rstrip() for row in rows)).strip()
+
+
+def without_marks(found: str) -> str:
+    """Text with every mark taken out, for readers that have nothing to do with them."""
+    return re.sub(r"[ \t]*(?:" + MARKS.pattern + ")", "", found).strip()
+
+
+def own_text(root: str | Path, sec_id: str) -> str:
+    """The author's text as it goes into the paper. Empty when a mark leaves part of it to the model."""
+    found = text(root, sec_id)
+    if not found or FOR_MODEL.search(found):
+        return ""
+    return re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]*\[KEEP\]", "", found)).strip() + "\n"
+
+
+def written(root: str | Path, sec_id: str) -> bool:
+    """True once the pipeline has written a draft of the section: the finished one, or the draft of any round."""
+    drafts = Path(root) / "drafts"
+    return (drafts / f"{sec_id}.md").exists() or any(
+        re.fullmatch(rf"{re.escape(sec_id)}\.r\d+", f.stem) for f in drafts.glob(f"{sec_id}.r*.md"))
+
+
+def uses_own_text(root: str | Path, sec_id: str) -> bool:
+    """True if the build takes this section from inputs/<section>.md as it is."""
+    return not written(root, sec_id) and bool(own_text(root, sec_id))
+
+
+def for_readers(root: str | Path, sec_id: str) -> str:
+    """The section as a later section should read it: the finished draft if the pipeline wrote one, otherwise
+    the author's text. No marks and no claim tags."""
+    final = Path(root) / "drafts" / f"{sec_id}.md"
+    if final.exists():
+        return HTML_COMMENT.sub("", final.read_text(encoding="utf-8")).strip()
+    return without_marks(text(root, sec_id))
+'''
+
+# ----------------------------------------------------------------------------
 # src/paperkit/build.py
 # ----------------------------------------------------------------------------
 FILES['src/paperkit/shorten.py'] = r'''
@@ -1467,7 +1592,7 @@ from .validators.language import FILLER
 LONG_SENTENCE = 35          # words: longer sentences are listed as candidates to trim
 THIN_CLAIM = 70             # words per claim: below this the claim table is too large for the limit
 KEEP = "[KEEP]"
-MARKS = re.compile(r"\[(?:WRITE|CHANGE)\b[^\]]*\]|\[KEEP\]")    # the marks of inputs/<section>_draft.md
+MARKS = re.compile(r"\[(?:WRITE|CHANGE)\b[^\]]*\]|\[KEEP\]")    # the marks of inputs/<section>.md
 
 
 def words(md: str) -> int:
@@ -1532,12 +1657,12 @@ def hint(found: dict) -> str:
 
 
 def own_words(starting_draft: str) -> int:
-    """Words of the author's own text in inputs/<section>_draft.md, without its comment and its marks."""
+    """Words of the author's own text in inputs/<section>.md, without its comment and its marks."""
     return words(MARKS.sub("", COMMENT.sub("", starting_draft)))
 
 
 def kept_words(starting_draft: str) -> int:
-    """Words in the paragraphs of inputs/<section>_draft.md that carry a [KEEP] mark."""
+    """Words in the paragraphs of inputs/<section>.md that carry a [KEEP] mark."""
     text = COMMENT.sub("", starting_draft)
     return sum(words(MARKS.sub("", block)) for block, _ in paragraphs(text) if KEEP in block)
 
@@ -1571,10 +1696,10 @@ def report_lines(sec_id: str, source: str, found: dict, claims: int = 0, kept: i
                     f"state/claims/{sec_id}.json (then approve and run again), or raise max_words in paper.yaml")
         more.append(row + ".")
     if kept:
-        more.append(f"inputs/{sec_id}_draft.md marks about {kept} words as [KEEP]. The writer must keep them word for word"
+        more.append(f"inputs/{sec_id}.md marks about {kept} words as [KEEP]. The writer must keep them word for word"
                     + (", and that alone is over the limit." if kept > limit else "."))
     if starting > limit:
-        more.append(f"Your starting draft in inputs/{sec_id}_draft.md has {starting} words, and the writer follows it. "
+        more.append(f"Your own text in inputs/{sec_id}.md has {starting} words, and the writer follows it. "
                     "Shorten it there, or mark what can go with [CHANGE: shorten].")
     if found["long_sentences"]:
         more.append(f"{found['long_sentences']} sentence(s) have more than {LONG_SENTENCE} words: split or trim them.")
@@ -1595,14 +1720,42 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from . import facts, shorten
-from .schemas import Issue, PaperSpec
-from .validators.common import COMMENT, MARKER
+from . import facts, sections, shorten, zotero
+from .schemas import Claim, ClaimTable, Issue, PaperSpec, SectionSpec
+from .validators import citations, structure
+from .validators.common import COMMENT, MARKER, GateContext, cite_keys, short
+
+
+def own_issues(root: Path, spec: PaperSpec, sec: SectionSpec, text: str, fact_reg: dict) -> list[Issue]:
+    """What code checks in a section that goes into the paper as the author's own text.
+
+    Against paper.yaml: required headings, their order, no other heading, the word limit. Against the library:
+    every [@key]. These block the build until they are fixed or the build is forced. Citations typed as
+    "(Author, year)" are reported once, as a warning. Typed numbers and the wording are not checked: the text is
+    the author's, and there is no claim table to check it against.
+    """
+    bib = zotero.load_bib(root / "refs" / "library.bib")
+    cited = Claim(id="C0", text="the author's own text", category="ASSUMED", cite_keys=sorted(cite_keys(text)))
+    ctx = GateContext(spec=spec, sec=sec, claims=ClaimTable(section_id=sec.id, claims=[cited]), facts=fact_reg,
+                      bib_keys=set(bib), rules=[])              # no claim table: any key of the library may be cited
+    where, out, by_hand = f"{sec.id} (inputs/{sec.id}.md)", [], []
+    for found in structure.check(text, ctx) + citations.check(text, ctx):
+        if found.message.startswith("Citation typed by hand"):
+            by_hand.append(found.excerpt)
+        elif found.severity == "blocking":
+            out.append(Issue(gate="build", message=f"{where}: {found.message}", excerpt=found.excerpt))
+    if by_hand:
+        out.append(Issue(gate="build", severity="warning", excerpt=short(by_hand[0]),
+                         message=f"{where}: {len(by_hand)} citation(s) typed by hand. They will not be in the "
+                                 f"reference list: only [@key] citations are"))
+    return out
 
 
 def assemble(root: Path, spec: PaperSpec, fact_reg: dict, force: bool = False) -> tuple[Path, list[Issue]]:
     """drafts/<section>.md -> build/paper.md. Numbers are substituted here and claim tags removed.
 
+    A section the pipeline has not written, whose inputs/<section>.md has text and no [WRITE] or [CHANGE] mark,
+    goes in with that text as it is (see sections.py); own_issues checks it.
     With `force`, a section that has no finished draft goes in with the draft of its latest round. That is still
     reported as blocking: forcing builds the paper anyway, it does not make a problem go away.
     """
@@ -1610,14 +1763,18 @@ def assemble(root: Path, spec: PaperSpec, fact_reg: dict, force: bool = False) -
     parts = ["---", f"title: {json.dumps(spec.title, ensure_ascii=False)}", "---", ""]
     for sec in spec.sections:
         path = root / "drafts" / f"{sec.id}.md"
-        if not path.exists():
-            path = latest_draft(root, sec.id) if force else None
-            if path is None:
-                issues.append(Issue(gate="build", message=f"No finished draft for section '{sec.id}'"))
-                continue
-            issues.append(Issue(gate="build", message=f"Section '{sec.id}' is not finished: its latest draft "
-                                                      f"{path.relative_to(root).as_posix()} was used"))
-        text = path.read_text(encoding="utf-8")
+        if sections.uses_own_text(root, sec.id):
+            text = sections.own_text(root, sec.id)
+            issues += own_issues(root, spec, sec, text, fact_reg)
+        else:
+            if not path.exists():
+                path = latest_draft(root, sec.id) if force else None
+                if path is None:
+                    issues.append(Issue(gate="build", message=f"No finished draft for section '{sec.id}'"))
+                    continue
+                issues.append(Issue(gate="build", message=f"Section '{sec.id}' is not finished: its latest draft "
+                                                          f"{path.relative_to(root).as_posix()} was used"))
+            text = path.read_text(encoding="utf-8")
         for fid in sorted(facts.used(text) - set(fact_reg)):
             issues.append(Issue(gate="build", message=f"{sec.id}: fact {fid} is not in facts.json"))
         text = COMMENT.sub("", facts.render(text, fact_reg))
@@ -1647,6 +1804,11 @@ def pandoc(md_path: Path, root: Path, spec: PaperSpec) -> Path | None:
     return out
 
 
+def own_note(root: Path, sec_id: str) -> str:
+    """What to add to a section's status when the build takes the author's own text for it."""
+    return f" (your own text from inputs/{sec_id}.md, used as it is)" if sections.uses_own_text(root, sec_id) else ""
+
+
 def latest_draft(root: Path, sec_id: str) -> Path | None:
     """The finished draft of a section, or the draft of its last round if it never finished."""
     final = root / "drafts" / f"{sec_id}.md"
@@ -1670,8 +1832,7 @@ def where_to_shorten(root: Path, spec: PaperSpec) -> list[str]:
             claims = len(table.get("claims") or [])
         except (OSError, ValueError, AttributeError):
             claims = 0
-        own = root / "inputs" / f"{sec.id}_draft.md"
-        text = own.read_text(encoding="utf-8") if own.is_file() else ""
+        text = sections.text(root, sec.id)
         lines += [""] + shorten.report_lines(sec.id, path.relative_to(root).as_posix(), found, claims,
                                              shorten.kept_words(text), shorten.own_words(text))
     return lines
@@ -1687,7 +1848,7 @@ def report(root: Path, spec: PaperSpec, status: dict[str, str], issues: list[Iss
     lines = [f"# Report: {spec.title}", "", "## Sections", ""]
     for sec in spec.sections:
         note = f" (accepted by you, {len(forced[sec.id])} open problem(s))" if sec.id in forced else ""
-        lines.append(f"- {sec.id}: {status.get(sec.id, 'NEW')}{note}")
+        lines.append(f"- {sec.id}: {status.get(sec.id, 'NEW')}{note}{own_note(root, sec.id)}")
     lines += ["", "## Open issues", ""]
     rows = [f"- [{i.severity}] {i.gate}: {i.message}" + (f" | {i.excerpt}" if i.excerpt else "") for i in issues]
     for sec in spec.sections:
@@ -1725,7 +1886,7 @@ from pathlib import Path
 
 import yaml
 
-from . import agents, build, facts, wiki, zotero
+from . import agents, build, facts, sections, wiki, zotero
 from .ingestion import rules_ingest
 from .schemas import ClaimTable, Issue, PaperSpec
 from .validators import GateContext, blocking, check_claims, run_gates
@@ -1757,12 +1918,22 @@ class Project:
         return path.read_text(encoding="utf-8") if path.exists() else ""
 
     def draft(self, sec_id: str) -> str:
-        """The author's own starting draft, inputs/<section>_draft.md, without its explanatory comment.
+        """The author's own text for a section, inputs/<section>.md, without its explanatory comment.
 
-        Empty when the file holds nothing but headings, so the default file changes nothing.
+        The planner and the writer start from it. Empty when the file holds nothing of the author's, so the
+        default file changes nothing.
         """
-        text = COMMENT.sub("", self.inp(f"{sec_id}_draft")).strip()
-        return text if any(row.strip() and not row.lstrip().startswith("#") for row in text.splitlines()) else ""
+        return sections.text(self.root, sec_id)
+
+    def introduction(self, sec_id: str) -> str:
+        """The Introduction as the planner of a section should read it.
+
+        For the Introduction itself: the author's file. For a later section: the Introduction that will be in
+        the paper, which is the finished draft if the pipeline wrote one and the author's text otherwise.
+        """
+        if sec_id == "introduction":
+            return sections.without_marks(sections.text(self.root, "introduction"))
+        return sections.for_readers(self.root, "introduction")
 
     def claims_path(self, sec_id: str) -> Path:
         return self.root / "state" / "claims" / f"{sec_id}.json"
@@ -1792,7 +1963,7 @@ class Project:
                            facts=self.facts, bib_keys=set(self.bib), rules=self.rules(sec_id))
 
 
-MARKS = ("KEEP", "CHANGE", "WRITE")       # the marks of inputs/<section>_draft.md
+MARKS = ("KEEP", "CHANGE", "WRITE")       # the marks of inputs/<section>.md
 
 
 def draft_marks(starting_draft: str) -> set[str]:
@@ -1837,7 +2008,7 @@ def plan(p: Project, sec_id: str, say=_quiet) -> tuple[ClaimTable, list[Issue]]:
         started = time.monotonic()
         claims = agents.plan_claims(
             sec, design=p.spec.design, key_messages=p.inp("key_messages"), limitations=p.inp("limitations"),
-            methods=p.inp("methods"), results=p.inp("results"), introduction=p.inp("introduction"), fact_reg=p.facts,
+            methods=p.inp("methods"), results=p.inp("results"), introduction=p.introduction(sec_id), fact_reg=p.facts,
             starting_draft=p.draft(sec_id),
             library=zotero.library_listing(p.bib), wiki_index=wiki.index(p.root / "wiki"), issues=issues)
         present = draft_marks(p.draft(sec_id))
@@ -1947,7 +2118,12 @@ def run(p: Project, only: str | None = None, say=_quiet) -> dict[str, str]:
 
 
 def validate(p: Project, sec_id: str, path: Path | None = None) -> list[Issue]:
-    """Gates only, no model. Uses the finished draft by default, otherwise the latest round."""
+    """Gates only, no model. Uses the finished draft by default, otherwise the latest round.
+
+    A section that goes into the paper as the author's own text gets the checks the build runs on it.
+    """
+    if path is None and sections.uses_own_text(p.root, sec_id):
+        return build.own_issues(p.root, p.spec, p.spec.section(sec_id), sections.own_text(p.root, sec_id), p.facts)
     table = p.load_claims(sec_id)
     if table is None:
         return [Issue(gate="claims", message=f"No claim table for '{sec_id}'")]
@@ -1995,6 +2171,9 @@ def force(p: Project, sec_id: str, path: Path | None = None) -> tuple[Path | Non
     """
     p.spec.section(sec_id)                               # an unknown section is an error, as everywhere else
     final = p.root / "drafts" / f"{sec_id}.md"
+    if path is None and sections.uses_own_text(p.root, sec_id):
+        return None, [Issue(gate="structure", message=f"'{sec_id}' is your own text from inputs/{sec_id}.md: the build "
+                                                      f"uses it as it is, so there is no draft to accept")]
     path = Path(path) if path else build.latest_draft(p.root, sec_id)
     if path is None or not path.is_file():
         return None, [Issue(gate="structure", message=f"No draft for '{sec_id}'")]
@@ -2367,8 +2546,8 @@ def chosen(table, sec_id: str, only=None) -> list[Claim]:
         claims = to_write(table)
         if not claims:
             raise ValueError(
-                f"No claim of '{sec_id}' is noted as coming from a [WRITE: ...] or [CHANGE: ...] part of your starting "
-                f"draft. The planner notes that when it builds the table, so plan the section again (menu 6, or: "
+                f"No claim of '{sec_id}' is noted as coming from a [WRITE: ...] or [CHANGE: ...] part of "
+                f"inputs/{sec_id}.md. The planner notes that when it builds the table, so plan the section again (menu 6, or: "
                 f"paperkit plan {sec_id}), or name the claims: paperkit evidence search {sec_id} C4 C7")
         return claims
     wanted = [str(i).strip().upper() for i in only if str(i).strip()]
@@ -3111,7 +3290,7 @@ def main(argv: list[str] | None = None) -> int:
     if cmd == "status":
         status = p.status()
         for sec in p.spec.sections:
-            print(f"{sec.id}: {status.get(sec.id, 'NEW')}")
+            print(f"{sec.id}: {status.get(sec.id, 'NEW')}{build.own_note(root, sec.id)}")
         return 0
     if cmd == "plan":
         if not _inputs_ready(root, args.force):
@@ -3329,7 +3508,7 @@ def test_a_draft_that_is_too_long_gets_targets_and_the_report_says_where_to_shor
     assert "Too long:" in again and "| cut " in again and "aim per heading: Principal findings" in again
     assert "say each claim once: C1 take more than one paragraph" in again
 
-    (tmp_path / "inputs" / "discussion_draft.md").write_text(
+    (tmp_path / "inputs" / "discussion.md").write_text(
         "<!-- how to use -->\n\n## Principal findings\n\n" + " ".join(["kept"] * 250) + " [KEEP]\n", encoding="utf-8")
     text = build.report(tmp_path, project.spec, project.status(), []).read_text(encoding="utf-8")
     assert "## Where to shorten: discussion" in text and "The latest draft (drafts/discussion.r3.md) has" in text
@@ -3337,7 +3516,7 @@ def test_a_draft_that_is_too_long_gets_targets_and_the_report_says_where_to_shor
     assert "The longest paragraphs:" in text and "- C1: 2 paragraphs, " in text
     assert "The claim table has 3 claims. At 200 words that is about 66 words per claim, less than one short" in text
     assert "marks about 250 words as [KEEP]" in text and "that alone is over the limit" in text
-    assert "Your starting draft in inputs/discussion_draft.md has 252 words" in text
+    assert "Your own text in inputs/discussion.md has 252 words" in text
     assert 'Filler to delete: "in order to" (1).' in text
 
     (tmp_path / "drafts" / "discussion.md").write_text(GOOD, encoding="utf-8")      # a finished draft within the limit
@@ -3354,7 +3533,7 @@ def test_escalates_when_rounds_run_out(project):
 
 
 def test_only_code_decides_which_draft_mark_a_claim_carries(project, tmp_path):
-    (tmp_path / "inputs" / "discussion_draft.md").write_text(
+    (tmp_path / "inputs" / "discussion.md").write_text(
         "## Principal findings\n\nX is associated with Y ({{F1}}). [KEEP]\n\n"
         "[WRITE: one paragraph on what earlier studies found]\n", encoding="utf-8")
     assert orchestrator.draft_marks(project.draft("discussion")) == {"KEEP", "WRITE"}
@@ -3373,7 +3552,7 @@ def test_only_code_decides_which_draft_mark_a_claim_carries(project, tmp_path):
     assert [c.draft_mark for c in project.load_claims("discussion").claims] == ["KEEP", "WRITE", ""]
     assert "Set draft_mark on every claim" in seen[0] and "what earlier studies found, with cite_keys" in seen[0]
 
-    (tmp_path / "inputs" / "discussion_draft.md").unlink()                          # no starting draft: no mark at all
+    (tmp_path / "inputs" / "discussion.md").unlink()                          # no starting draft: no mark at all
     table, _ = orchestrator.plan(project, "discussion")
     assert [c.draft_mark for c in table.claims] == ["", "", ""]
 
@@ -4414,23 +4593,12 @@ from pathlib import Path
 
 import yaml
 
-from . import agents, zotero
+from . import agents, sections, zotero
 from .ingestion import rules_ingest
 from .schemas import PaperSpec
+from .sections import BULLET, HTML_COMMENT, TEMPLATE_LINES, content_lines     # one definition, in sections.py
 
 MIN_WORDS = 30   # below this, a Methods or Results file counts as not filled in
-
-# Lines the scaffold writes into the input files. They do not count as content.
-TEMPLATE_LINES = {
-    "paste the full methods section here, as it appears in the manuscript.",
-    "paste the full results section here: text, tables and figure captions.",
-    "three to five points the paper must get across. one per line.",
-    "known limitations and assumptions: design, sample, missing data, unmeasured factors,",
-    "and which model assumptions were tested and which were not.",
-    "your notes for the introduction: what is known, what is not known, and what this study set out to do.",
-}
-BULLET = re.compile(r"^\s*(?:[-*+]|\d+[.)])(?:\s+|$)")
-HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 DEFAULT_TITLE = "Working title"
 
 
@@ -4443,18 +4611,6 @@ class Check:
     ok: bool
     detail: str         # what was found
     hint: str = ""      # what to put there
-
-
-def content_lines(path: Path) -> list[str]:
-    """Lines that carry content: no headings, no scaffold placeholders, no empty bullets."""
-    if not path.is_file():
-        return []
-    out = []
-    for line in HTML_COMMENT.sub("", path.read_text(encoding="utf-8")).splitlines():
-        text = BULLET.sub("", line).strip()
-        if text and not text.startswith("#") and text.lower() not in TEMPLATE_LINES:
-            out.append(text)
-    return out
 
 
 def read_facts_csv(path: Path) -> list[dict]:
@@ -4495,24 +4651,33 @@ def _section_ids(root: Path) -> list[str]:
 
 
 def draft_notes(root: Path, sec_id: str) -> list[str]:
-    """What in inputs/<section>_draft.md will not work the way its author probably meant. Counting only, no model."""
+    """What the author should know about inputs/<section>.md: what the build does with it, and what in it
+    will not work the way its author probably meant. Counting only, no model."""
     from . import shorten
-    from .validators.common import COMMENT, headings, paragraphs, short
+    from .validators.common import headings, paragraphs, short
 
     try:
-        text = COMMENT.sub("", (root / "inputs" / f"{sec_id}_draft.md").read_text(encoding="utf-8"))
+        text = sections.text(root, sec_id)
         raw = yaml.safe_load((root / "paper.yaml").read_text(encoding="utf-8")) or {}
         sec = next(s for s in raw.get("sections", []) if isinstance(s, dict) and s.get("id") == sec_id)
         limit = int(sec.get("max_words") or 0)
     except Exception:
         return []
-    if not any(row.strip() and not row.lstrip().startswith("#") for row in text.splitlines()):
-        return []                                            # headings only: the section is written from scratch
+    if not text:
+        return []                                            # nothing of yours in it: the section is written from scratch
     notes = []
+    for_model = bool(sections.FOR_MODEL.search(text))
+    if not for_model and sections.written(root, sec_id):
+        notes.append(f"the pipeline has written this section, so the build uses its draft in drafts/, not this file. "
+                     f"To use this text as it is, delete drafts/{sec_id}*.md")
+    elif not for_model:
+        notes.append("no [WRITE] or [CHANGE] mark: the build uses this text as it is, "
+                     "unless you run the writing steps for this section")
     own = shorten.own_words(text)
-    if limit and own:
-        notes.append(f"{own} of the {limit} words allowed are yours already, {limit - own} left for what is still to write"
-                     if own < limit else f"your own text has {own} words, the limit is {limit}")
+    if limit and own >= limit:
+        notes.append(f"your own text has {own} words, the limit is {limit}")
+    elif limit and own and for_model:
+        notes.append(f"{own} of the {limit} words allowed are yours already, {limit - own} left for what is still to write")
     alone = sum(1 for block, _ in paragraphs(text) if shorten.KEEP in block and not shorten.MARKS.sub("", block).strip())
     if alone:
         notes.append(f"{alone} [KEEP] on a line of its own marks nothing: put [KEEP] at the end of each paragraph to keep")
@@ -4616,8 +4781,9 @@ def check_inputs(root: str | Path) -> list[Check]:
     ]
     if _has_section(root, "introduction"):
         checks.insert(len(checks) - 1, _text_check(
-            root, "introduction", "inputs/introduction.md", "Introduction notes",
-            "background, knowledge gap and aim, in your own words (needs the introduction section in paper.yaml)"))
+            root, "introduction", "inputs/introduction.md", "Introduction",
+            "your Introduction: notes, a draft with marks, or the finished text "
+            "(needs the introduction section in paper.yaml)"))
     entries = len(zotero.load_bib(root / "refs" / "library.bib"))
     checks.append(Check("bib", "refs/library.bib", "Reference library", "recommended", entries > 0,
                         f"{entries} reference(s)" if entries else "no references: nothing can be cited",
@@ -4641,15 +4807,21 @@ def check_inputs(root: str | Path) -> list[Check]:
                   + (f", {found['conflicts']} contradiction(s) to settle" if found["conflicts"] else ""))
         checks.append(Check("guides", ".writing_guides/", "Writing guides", "optional", found["approved"] > 0, detail,
                             "the journal's guide for authors and reporting guidelines, as PDF; then `paperkit rules extract`"))
-    for sec_id in _section_ids(root):
-        draft = root / "inputs" / f"{sec_id}_draft.md"
-        if draft.is_file():
-            lines = len(content_lines(draft))
-            notes = "".join(f"\n{' ' * 12}note: {note}" for note in draft_notes(root, sec_id)) if lines else ""
-            checks.append(Check(f"{sec_id}_draft", f"inputs/{sec_id}_draft.md", f"{sec_id.capitalize()} draft", "optional",
-                                lines > 0,
-                                (f"{lines} line(s): the model starts from it" if lines else "empty: written from scratch") + notes,
-                                "your own draft, with [KEEP], [CHANGE: ...] and [WRITE: ...] marks"))
+    listed = {check.path: check for check in checks}
+    for sec_id in _section_ids(root):                        # the author's file of each section: inputs/<section>.md
+        rel, file = f"inputs/{sec_id}.md", sections.path(root, sec_id)
+        notes = "".join(f"\n{' ' * 12}note: {note}" for note in draft_notes(root, sec_id))
+        if rel in listed:                                    # introduction, methods, results: the row is there already
+            listed[rel].detail += notes
+        elif file.is_file():
+            lines = len(content_lines(file))
+            checks.append(Check(sec_id, rel, f"{sec_id.capitalize()} text", "optional", lines > 0,
+                                (f"{lines} line(s) of your own" if lines else "empty: written from scratch") + notes,
+                                "your own text for this section, with optional [KEEP], [CHANGE: ...] and [WRITE: ...] marks"))
+        old = root / "inputs" / f"{sec_id}_draft.md"         # the file name of earlier versions
+        if content_lines(old):
+            checks.append(Check(f"{sec_id}_draft", f"inputs/{sec_id}_draft.md", "Old draft file", "optional", False,
+                                f"no longer read: move its text into inputs/{sec_id}.md", ""))
     if (root / "inputs" / "tables").is_dir():
         tables = _count(root / "inputs" / "tables", ("*.csv", "*.tsv"))
         checks.append(Check("tables", "inputs/tables/", "Result tables", "optional", tables > 0,
@@ -4867,7 +5039,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import agents, build, dryrun, env, evidence, extract, facts, keys, orchestrator, preflight, zotero
+from . import agents, build, dryrun, env, evidence, extract, facts, keys, orchestrator, preflight, sections, zotero
 from .ingestion import rules_ingest
 from .schemas import ClaimTable, Issue
 from .validators import blocking
@@ -4877,7 +5049,7 @@ TEXT_INPUTS = {
     "methods": ("inputs/methods.md", "Methods", False),
     "results": ("inputs/results.md", "Results", False),
     "key_messages": ("inputs/key_messages.md", "Key messages", True),
-    "introduction": ("inputs/introduction.md", "Introduction notes", False),
+    "introduction": ("inputs/introduction.md", "Introduction", False),
     "limitations": ("inputs/limitations.md", "Limitations and assumptions", True),
 }
 CONVERTIBLE = {".docx", ".odt", ".rtf", ".html", ".htm", ".tex"}
@@ -5363,6 +5535,9 @@ def act_validate(ui: UI, root: Path) -> None:
     path = build.latest_draft(p.root, sec_id)
     if path is not None:
         ui.out(f"Checked: {path.relative_to(p.root).as_posix()}")
+    elif sections.uses_own_text(p.root, sec_id):
+        ui.out(f"Checked: inputs/{sec_id}.md. It has no [WRITE] or [CHANGE] mark and the pipeline has written nothing "
+               f"for '{sec_id}', so the build uses this text as it is.")
     issues = orchestrator.validate(p, sec_id)
     show_issues(ui, issues)
     status = p.status().get(sec_id, "NEW")
@@ -5409,7 +5584,7 @@ def act_status(ui: UI, root: Path) -> None:
     if p is not None:
         status = p.status()
         for sec in p.spec.sections:
-            ui.out(f"  {sec.id}: {status.get(sec.id, 'NEW')}")
+            ui.out(f"  {sec.id}: {status.get(sec.id, 'NEW')}{build.own_note(p.root, sec.id)}")
 
 
 def show_ping(ui: UI) -> bool:
@@ -5471,7 +5646,7 @@ def _search_scope(ui: UI, p: orchestrator.Project, sec_id: str) -> dict | None:
         options["w"] = (f"only the parts of your draft marked [WRITE] or [CHANGE]: {len(marked)} claim(s), "
                         f"{', '.join(c.id for c in marked)}")
     elif orchestrator.draft_marks(p.draft(sec_id)) & set(evidence.TO_WRITE):
-        ui.out("Your starting draft has [WRITE] or [CHANGE] marks, but this claim table does not note which claims "
+        ui.out(f"inputs/{sec_id}.md has [WRITE] or [CHANGE] marks, but this claim table does not note which claims "
                "come from them. Plan the section again (menu 6) to get that.")
     options.update({"a": f"all {len(every)} claim(s)", "c": "claims you name", "b": "back"})
     choice = ui.choose("Search for which claims?", options, default="w" if marked else "a")
@@ -5594,7 +5769,7 @@ import stat
 
 import pytest
 
-from paperkit import agents, dryrun, env, extract, orchestrator, preflight, wizard
+from paperkit import agents, build, dryrun, env, extract, orchestrator, preflight, sections, wizard
 from paperkit.__main__ import main
 from paperkit.schemas import Claim, ClaimTable
 from paperkit.validators import blocking, check_claims, run_gates
@@ -6084,18 +6259,18 @@ def spy_on_prompts(seen):
 
 
 def test_default_draft_file_counts_as_empty_and_is_not_sent(fresh):
-    path = fresh / "inputs" / "discussion_draft.md"
+    path = fresh / "inputs" / "discussion.md"
     path.write_text(DRAFT_EMPTY, encoding="utf-8")
-    check = next(c for c in preflight.check_inputs(fresh) if c.key == "discussion_draft")
+    check = next(c for c in preflight.check_inputs(fresh) if c.key == "discussion")
     assert not check.ok and "written from scratch" in check.detail and check.level == "optional"
     assert orchestrator.Project(fresh).draft("discussion") == ""
 
 
 def test_the_starting_draft_reaches_planner_and_writer_without_its_comment(fresh):
     fill_all(fresh)
-    (fresh / "inputs" / "discussion_draft.md").write_text(DRAFT_REAL, encoding="utf-8")
-    check = next(c for c in preflight.check_inputs(fresh) if c.key == "discussion_draft")
-    assert check.ok and "starts from it" in check.detail
+    (fresh / "inputs" / "discussion.md").write_text(DRAFT_REAL, encoding="utf-8")
+    check = next(c for c in preflight.check_inputs(fresh) if c.key == "discussion")
+    assert check.ok and check.path == "inputs/discussion.md" and "3 line(s) of your own" in check.detail
     seen = []
     agents.LLM = spy_on_prompts(seen)
     p = orchestrator.Project(fresh)
@@ -6127,7 +6302,7 @@ def test_an_action_marker_left_in_a_draft_is_blocked(fresh):
 
 def test_checklist_notes_what_in_a_starting_draft_will_not_work_as_meant(fresh):
     fill_all(fresh)
-    draft = fresh / "inputs" / "discussion_draft.md"
+    draft = fresh / "inputs" / "discussion.md"
     draft.write_text("<!-- how to use -->\n\n## Principal findings\n\nFirst paragraph of mine.\nSecond line of it.\n\n"
                      "[KEEP]\n\n## Conclusion:\n\nKept text. [KEEP]\n\n[WRITE: the rest]\n", encoding="utf-8")
     notes = preflight.draft_notes(fresh, "discussion")
@@ -6137,14 +6312,115 @@ def test_checklist_notes_what_in_a_starting_draft_will_not_work_as_meant(fresh):
         "not a heading of paper.yaml: 'Conclusion:'",
     ]
     shown = preflight.render(preflight.check_inputs(fresh))
-    assert "the model starts from it\n" in shown and "note: 1 [KEEP] on a line of its own marks nothing" in shown
+    assert "line(s) of your own\n" in shown and "note: 1 [KEEP] on a line of its own marks nothing" in shown
 
     draft.write_text("## Principal findings\n\nFirst paragraph of mine. [KEEP]\n\n## Conclusion\n\n"
                      + " ".join(["word"] * 300) + "\n", encoding="utf-8")
-    assert preflight.draft_notes(fresh, "discussion") == ["your own text has 307 words, the limit is 300"]
+    assert preflight.draft_notes(fresh, "discussion") == [
+        "no [WRITE] or [CHANGE] mark: the build uses this text as it is, unless you run the writing steps for this section",
+        "your own text has 307 words, the limit is 300"]
     draft.write_text("## Principal findings\n", encoding="utf-8")                  # headings only: nothing to note
     assert preflight.draft_notes(fresh, "discussion") == []
     assert "note:" not in preflight.render(preflight.check_inputs(fresh))
+
+
+OWN_TEXT = ("<!--\nHOW TO USE\n-->\n\n# My discussion\n\n## Principal findings\n\n"
+            "We found r = 0.31 in 412 people (Smith et al., 2020). [KEEP]\n\n"
+            "This agrees with earlier work [@smith2020] and with [@nobody1999].\n\n[KEEP]\n\n"
+            "## Limitations\n\nThe design was cross-sectional. [KEEP]\n")
+NOT_FINISHED = ["No finished draft for section 'discussion'"]
+
+
+def no_model(system, user, schema):
+    raise AssertionError("no model may be called for your own text")
+
+
+def test_the_build_uses_your_own_text_when_nothing_is_left_to_the_model(fresh, capsys):
+    fill_all(fresh)
+    agents.LLM = no_model
+    own, drafts = fresh / "inputs" / "discussion.md", fresh / "drafts"
+    p = orchestrator.Project(fresh)
+    built = lambda: build.assemble(fresh, p.spec, p.facts)
+
+    assert not sections.uses_own_text(fresh, "discussion")                 # the file as the scaffold leaves it
+    assert [i.message for i in built()[1]] == NOT_FINISHED
+    own.write_text(OWN_TEXT + "\n[WRITE: a conclusion]\n", encoding="utf-8")    # a part is left to the model
+    assert sections.own_text(fresh, "discussion") == "" and [i.message for i in built()[1]] == NOT_FINISHED
+
+    own.write_text(OWN_TEXT, encoding="utf-8")                             # finished text, nothing for the model
+    assert sections.uses_own_text(fresh, "discussion")
+    paper, issues = built()
+    text = paper.read_text(encoding="utf-8")
+    assert ("# Discussion\n\n## Principal findings\n\nWe found r = 0.31 in 412 people (Smith et al., 2020).\n\n"
+            "This agrees with earlier work [@smith2020] and with [@nobody1999].\n\n## Limitations") in text
+    assert "[KEEP]" not in text and "HOW TO USE" not in text and "My discussion" not in text
+    where = "discussion (inputs/discussion.md): "
+    assert [(i.severity, i.message) for i in issues] == [                  # the typed numbers are not a problem
+        ("blocking", where + "Missing required heading: ## Conclusion"),
+        ("blocking", where + "Citation key not in library.bib: nobody1999"),
+        ("warning", where + "1 citation(s) typed by hand. They will not be in the reference list: only [@key] citations are")]
+    assert orchestrator.validate(p, "discussion") == issues
+    assert orchestrator.force(p, "discussion")[0] is None                  # there is no draft to accept
+    report = build.report(fresh, p.spec, p.status(), issues).read_text(encoding="utf-8")
+    assert "- discussion: NEW (your own text from inputs/discussion.md, used as it is)" in report
+    assert "- [blocking] build: discussion (inputs/discussion.md): Missing required heading: ## Conclusion" in report
+
+    root = ["--root", str(fresh)]
+    assert main(root + ["build"]) == 1                                     # the checks stop the build ...
+    assert main(root + ["build", "--force"]) == 0                          # ... unless it is forced
+    assert main(root + ["status"]) == 0
+    assert "discussion: NEW (your own text from inputs/discussion.md, used as it is)" in capsys.readouterr().out
+    own.write_text(OWN_TEXT.replace(" and with [@nobody1999]", "") + "\n## Conclusion\n\nDone.\n", encoding="utf-8")
+    assert main(root + ["build"]) == 0                                     # fixed in the file: only the warning is left
+    assert "citation(s) typed by hand" in capsys.readouterr().out
+    assert "note: no [WRITE] or [CHANGE] mark: the build uses this text as it is" in preflight.render(preflight.check_inputs(fresh))
+
+    drafts.mkdir(exist_ok=True)                                            # the pipeline starts writing the section:
+    (drafts / "discussion.r1.md").write_text("A first round.\n", encoding="utf-8")
+    assert not sections.uses_own_text(fresh, "discussion")                 # from now on the produced draft counts, as before
+    assert [i.message for i in built()[1]] == NOT_FINISHED
+    (drafts / "discussion.md").write_text("## Principal findings\n\nProduced text. <!-- C1 -->\n", encoding="utf-8")
+    text = built()[0].read_text(encoding="utf-8")
+    assert "Produced text." in text and "We found r = 0.31" not in text
+    assert preflight.draft_notes(fresh, "discussion")[0].startswith("the pipeline has written this section")
+    assert "used as it is" not in build.report(fresh, p.spec, p.status(), []).read_text(encoding="utf-8")
+
+
+def test_the_introduction_file_serves_its_own_section_and_the_discussion(fresh):
+    (fresh / "paper.yaml").write_text(SPEC_TWO, encoding="utf-8")
+    fill_all(fresh)
+    intro = fresh / "inputs" / "introduction.md"
+    intro.write_text("<!--\nHOW TO USE\n-->\n\n# Introduction\n\n## Background\n\n" + LONG + " [KEEP]\n\n"
+                     "## Aim\n\nWe set one aim. [KEEP]\n", encoding="utf-8")
+    p = orchestrator.Project(fresh)
+    assert p.draft("introduction").startswith("## Background") and p.draft("introduction").count("[KEEP]") == 2
+    for sec_id in ("introduction", "discussion"):                          # both read your text, without marks
+        assert p.introduction(sec_id).endswith("We set one aim.") and "[KEEP]" not in p.introduction(sec_id)
+        assert "HOW TO USE" not in p.introduction(sec_id) and "# Introduction" not in p.introduction(sec_id)
+
+    rows = [c for c in preflight.check_inputs(fresh) if c.path == "inputs/introduction.md"]
+    assert len(rows) == 1 and rows[0].ok and rows[0].level == "required"   # one row, with the note on what the build does
+    assert "note: no [WRITE] or [CHANGE] mark: the build uses this text as it is" in rows[0].detail
+    paper, issues = build.assemble(fresh, p.spec, p.facts)                 # the Introduction goes in; the Discussion is missing
+    assert "# Introduction\n\n## Background" in paper.read_text(encoding="utf-8")
+    assert [i.message for i in issues if "introduction" not in i.message] == NOT_FINISHED
+
+    seen = []
+    agents.LLM = spy_on_prompts(seen)
+    orchestrator.plan(p, "discussion")
+    assert "<introduction_notes>\n## Background" in seen[-1][1] and "We set one aim." in seen[-1][1]
+    (fresh / "drafts").mkdir(exist_ok=True)                                # the pipeline has written the Introduction:
+    (fresh / "drafts" / "introduction.md").write_text("## Aim\n\nThe produced aim. <!-- C1 -->\n", encoding="utf-8")
+    assert p.introduction("discussion") == "## Aim\n\nThe produced aim."  # the Discussion answers what is in the paper
+    assert p.introduction("introduction").endswith("We set one aim.")      # its own planner still starts from your file
+
+
+def test_an_old_draft_file_is_pointed_out_and_no_longer_read(fresh):
+    fill_all(fresh)
+    (fresh / "inputs" / "discussion_draft.md").write_text("## Principal findings\n\nOld text of mine.\n", encoding="utf-8")
+    assert orchestrator.Project(fresh).draft("discussion") == ""
+    old = next(c for c in preflight.check_inputs(fresh) if c.key == "discussion_draft")
+    assert not old.ok and old.detail == "no longer read: move its text into inputs/discussion.md"
 
 
 def too_long(system, user, schema):
@@ -8050,6 +8326,15 @@ def main(argv: list[str] | None = None) -> int:
         folder = root / rel
         folder.mkdir(parents=True, exist_ok=True)
         (folder / ".gitkeep").touch()
+    for old in sorted((root / "inputs").glob("*_draft.md")):         # the file name of earlier versions
+        new = old.with_name(old.name.replace("_draft.md", ".md"))
+        if not new.exists():
+            old.rename(new)
+            print(f"rename  inputs/{old.name} -> inputs/{new.name}")
+        elif any(row.strip() and not row.lstrip().startswith("#")
+                 for row in re.sub(r"<!--.*?-->", "", old.read_text(encoding="utf-8", errors="replace"), flags=re.S).splitlines()):
+            print(f"note    inputs/{old.name} is no longer read: move its text into inputs/{new.name}")
+
     repo = root.resolve().parent
     readme_above = repo not in (Path.home(), Path(repo.anchor))      # as for .env: never into the home folder
     for rel, content in FILES.items():

@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import agents, build, dryrun, env, evidence, extract, facts, keys, orchestrator, preflight, zotero
+from . import agents, build, dryrun, env, evidence, extract, facts, keys, orchestrator, preflight, sections, zotero
 from .ingestion import rules_ingest
 from .schemas import ClaimTable, Issue
 from .validators import blocking
@@ -25,7 +25,7 @@ TEXT_INPUTS = {
     "methods": ("inputs/methods.md", "Methods", False),
     "results": ("inputs/results.md", "Results", False),
     "key_messages": ("inputs/key_messages.md", "Key messages", True),
-    "introduction": ("inputs/introduction.md", "Introduction notes", False),
+    "introduction": ("inputs/introduction.md", "Introduction", False),
     "limitations": ("inputs/limitations.md", "Limitations and assumptions", True),
 }
 CONVERTIBLE = {".docx", ".odt", ".rtf", ".html", ".htm", ".tex"}
@@ -511,6 +511,9 @@ def act_validate(ui: UI, root: Path) -> None:
     path = build.latest_draft(p.root, sec_id)
     if path is not None:
         ui.out(f"Checked: {path.relative_to(p.root).as_posix()}")
+    elif sections.uses_own_text(p.root, sec_id):
+        ui.out(f"Checked: inputs/{sec_id}.md. It has no [WRITE] or [CHANGE] mark and the pipeline has written nothing "
+               f"for '{sec_id}', so the build uses this text as it is.")
     issues = orchestrator.validate(p, sec_id)
     show_issues(ui, issues)
     status = p.status().get(sec_id, "NEW")
@@ -557,7 +560,7 @@ def act_status(ui: UI, root: Path) -> None:
     if p is not None:
         status = p.status()
         for sec in p.spec.sections:
-            ui.out(f"  {sec.id}: {status.get(sec.id, 'NEW')}")
+            ui.out(f"  {sec.id}: {status.get(sec.id, 'NEW')}{build.own_note(p.root, sec.id)}")
 
 
 def show_ping(ui: UI) -> bool:
@@ -619,7 +622,7 @@ def _search_scope(ui: UI, p: orchestrator.Project, sec_id: str) -> dict | None:
         options["w"] = (f"only the parts of your draft marked [WRITE] or [CHANGE]: {len(marked)} claim(s), "
                         f"{', '.join(c.id for c in marked)}")
     elif orchestrator.draft_marks(p.draft(sec_id)) & set(evidence.TO_WRITE):
-        ui.out("Your starting draft has [WRITE] or [CHANGE] marks, but this claim table does not note which claims "
+        ui.out(f"inputs/{sec_id}.md has [WRITE] or [CHANGE] marks, but this claim table does not note which claims "
                "come from them. Plan the section again (menu 6) to get that.")
     options.update({"a": f"all {len(every)} claim(s)", "c": "claims you name", "b": "back"})
     choice = ui.choose("Search for which claims?", options, default="w" if marked else "a")

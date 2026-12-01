@@ -7,7 +7,7 @@ from .. import shorten
 from ..schemas import Issue
 from .common import GateContext, headings, plain, short
 
-ACTION = re.compile(r"\[(?:WRITE|CHANGE)\b[^\]]*\]|\[KEEP\]")   # marks from inputs/<section>_draft.md
+ACTION = re.compile(r"\[(?:WRITE|CHANGE)\b[^\]]*\]|\[KEEP\]")   # marks from inputs/<section>.md
 
 
 def check(draft: str, ctx: GateContext) -> list[Issue]:

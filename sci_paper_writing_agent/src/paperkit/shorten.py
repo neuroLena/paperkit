@@ -14,7 +14,7 @@ from .validators.language import FILLER
 LONG_SENTENCE = 35          # words: longer sentences are listed as candidates to trim
 THIN_CLAIM = 70             # words per claim: below this the claim table is too large for the limit
 KEEP = "[KEEP]"
-MARKS = re.compile(r"\[(?:WRITE|CHANGE)\b[^\]]*\]|\[KEEP\]")    # the marks of inputs/<section>_draft.md
+MARKS = re.compile(r"\[(?:WRITE|CHANGE)\b[^\]]*\]|\[KEEP\]")    # the marks of inputs/<section>.md
 
 
 def words(md: str) -> int:
@@ -79,12 +79,12 @@ def hint(found: dict) -> str:
 
 
 def own_words(starting_draft: str) -> int:
-    """Words of the author's own text in inputs/<section>_draft.md, without its comment and its marks."""
+    """Words of the author's own text in inputs/<section>.md, without its comment and its marks."""
     return words(MARKS.sub("", COMMENT.sub("", starting_draft)))
 
 
 def kept_words(starting_draft: str) -> int:
-    """Words in the paragraphs of inputs/<section>_draft.md that carry a [KEEP] mark."""
+    """Words in the paragraphs of inputs/<section>.md that carry a [KEEP] mark."""
     text = COMMENT.sub("", starting_draft)
     return sum(words(MARKS.sub("", block)) for block, _ in paragraphs(text) if KEEP in block)
 
@@ -118,10 +118,10 @@ def report_lines(sec_id: str, source: str, found: dict, claims: int = 0, kept: i
                     f"state/claims/{sec_id}.json (then approve and run again), or raise max_words in paper.yaml")
         more.append(row + ".")
     if kept:
-        more.append(f"inputs/{sec_id}_draft.md marks about {kept} words as [KEEP]. The writer must keep them word for word"
+        more.append(f"inputs/{sec_id}.md marks about {kept} words as [KEEP]. The writer must keep them word for word"
                     + (", and that alone is over the limit." if kept > limit else "."))
     if starting > limit:
-        more.append(f"Your starting draft in inputs/{sec_id}_draft.md has {starting} words, and the writer follows it. "
+        more.append(f"Your own text in inputs/{sec_id}.md has {starting} words, and the writer follows it. "
                     "Shorten it there, or mark what can go with [CHANGE: shorten].")
     if found["long_sentences"]:
         more.append(f"{found['long_sentences']} sentence(s) have more than {LONG_SENTENCE} words: split or trim them.")

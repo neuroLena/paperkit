@@ -162,7 +162,7 @@ def test_a_draft_that_is_too_long_gets_targets_and_the_report_says_where_to_shor
     assert "Too long:" in again and "| cut " in again and "aim per heading: Principal findings" in again
     assert "say each claim once: C1 take more than one paragraph" in again
 
-    (tmp_path / "inputs" / "discussion_draft.md").write_text(
+    (tmp_path / "inputs" / "discussion.md").write_text(
         "<!-- how to use -->\n\n## Principal findings\n\n" + " ".join(["kept"] * 250) + " [KEEP]\n", encoding="utf-8")
     text = build.report(tmp_path, project.spec, project.status(), []).read_text(encoding="utf-8")
     assert "## Where to shorten: discussion" in text and "The latest draft (drafts/discussion.r3.md) has" in text
@@ -170,7 +170,7 @@ def test_a_draft_that_is_too_long_gets_targets_and_the_report_says_where_to_shor
     assert "The longest paragraphs:" in text and "- C1: 2 paragraphs, " in text
     assert "The claim table has 3 claims. At 200 words that is about 66 words per claim, less than one short" in text
     assert "marks about 250 words as [KEEP]" in text and "that alone is over the limit" in text
-    assert "Your starting draft in inputs/discussion_draft.md has 252 words" in text
+    assert "Your own text in inputs/discussion.md has 252 words" in text
     assert 'Filler to delete: "in order to" (1).' in text
 
     (tmp_path / "drafts" / "discussion.md").write_text(GOOD, encoding="utf-8")      # a finished draft within the limit
@@ -187,7 +187,7 @@ def test_escalates_when_rounds_run_out(project):
 
 
 def test_only_code_decides_which_draft_mark_a_claim_carries(project, tmp_path):
-    (tmp_path / "inputs" / "discussion_draft.md").write_text(
+    (tmp_path / "inputs" / "discussion.md").write_text(
         "## Principal findings\n\nX is associated with Y ({{F1}}). [KEEP]\n\n"
         "[WRITE: one paragraph on what earlier studies found]\n", encoding="utf-8")
     assert orchestrator.draft_marks(project.draft("discussion")) == {"KEEP", "WRITE"}
@@ -206,7 +206,7 @@ def test_only_code_decides_which_draft_mark_a_claim_carries(project, tmp_path):
     assert [c.draft_mark for c in project.load_claims("discussion").claims] == ["KEEP", "WRITE", ""]
     assert "Set draft_mark on every claim" in seen[0] and "what earlier studies found, with cite_keys" in seen[0]
 
-    (tmp_path / "inputs" / "discussion_draft.md").unlink()                          # no starting draft: no mark at all
+    (tmp_path / "inputs" / "discussion.md").unlink()                          # no starting draft: no mark at all
     table, _ = orchestrator.plan(project, "discussion")
     assert [c.draft_mark for c in table.claims] == ["", "", ""]
 

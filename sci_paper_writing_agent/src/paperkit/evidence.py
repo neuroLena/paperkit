@@ -162,8 +162,8 @@ def chosen(table, sec_id: str, only=None) -> list[Claim]:
         claims = to_write(table)
         if not claims:
             raise ValueError(
-                f"No claim of '{sec_id}' is noted as coming from a [WRITE: ...] or [CHANGE: ...] part of your starting "
-                f"draft. The planner notes that when it builds the table, so plan the section again (menu 6, or: "
+                f"No claim of '{sec_id}' is noted as coming from a [WRITE: ...] or [CHANGE: ...] part of "
+                f"inputs/{sec_id}.md. The planner notes that when it builds the table, so plan the section again (menu 6, or: "
                 f"paperkit plan {sec_id}), or name the claims: paperkit evidence search {sec_id} C4 C7")
         return claims
     wanted = [str(i).strip().upper() for i in only if str(i).strip()]
